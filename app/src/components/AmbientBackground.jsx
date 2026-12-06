@@ -1,4 +1,5 @@
 import React from 'react';
+import NeuralField from './NeuralField';
 
 export default function AmbientBackground() {
   return (
@@ -100,6 +101,9 @@ export default function AmbientBackground() {
           transformOrigin: 'top center',
         }}
       />
+
+      {/* Animated neural constellation (particles, links, signal pulses) */}
+      <NeuralField />
 
       {/* Edge vignette */}
       <div

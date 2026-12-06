@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/jpeg" href="/profile_pic.jpeg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#070b16" />
+    <meta name="description" content="Satyabrata Das — explore my portfolio as a 3D world you can drive with your face. Computer Vision & ML Engineer." />
+    <title>Satyabrata Das — The World</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <canvas id="scene" tabindex="0" aria-label="Interactive 3D portfolio world"></canvas>
+
+    <!-- intro / loading -->
+    <section id="intro">
+      <div class="intro-load"><i id="intro-bar"></i></div>
+      <div class="intro-hero">
+        <p class="intro-eyebrow">SD://WORLD — an interactive portfolio</p>
+        <h1 id="intro-name">Satyabrata Das</h1>
+        <p class="intro-role">Computer Vision &amp; ML Engineer · builds real-time eye-tracking at evy.io</p>
+        <p class="intro-copy">
+          A floating island you can drive around. Six glowing beams hold my work, projects, wins and skills.
+          You can even steer <b>with your face</b>, using the same kind of on-device tracking I build for a living.
+        </p>
+        <div class="intro-actions">
+          <button id="intro-start" disabled>Start the experience <span>↵</span></button>
+          <a id="intro-classic" href="/" class="ghost">Classic portfolio →</a>
+        </div>
+        <p id="intro-status">Building the island…</p>
+        <p id="intro-hint" class="intro-hint" hidden>On a phone or a slower laptop? The <a href="/">classic portfolio</a> loads instantly.</p>
+      </div>
+      <aside class="intro-side">
+        <div class="chips">
+          <span>Sound on</span>
+          <span>Face drive</span>
+          <span>12 hidden shards</span>
+        </div>
+        <div class="intro-controls">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>drive</span></div>
+          <div><kbd>Shift</kbd><span>boost</span></div>
+          <div><kbd>Space</kbd><span>jump</span></div>
+          <div><kbd>E</kbd><span>enter zone</span></div>
+          <div><kbd>F</kbd><span>face drive</span></div>
+          <div><kbd>H</kbd><span>help</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- cinematic -->
+    <div id="letterbox" aria-hidden="true"><i></i><i></i></div>
+    <div id="cine-caps" aria-live="polite"></div>
+
+    <!-- in-game HUD -->
+    <div id="hud">
+      <header class="hud-top">
+        <a href="/" class="id-block" title="Satyabrata Das — classic portfolio">
+          <b>Satyabrata Das</b>
+          <span>Computer Vision &amp; ML Engineer</span>
+        </a>
+        <div class="toolbar">
+          <button id="btn-face" class="tb" title="Steer with your face (F)" data-icon="face"><span>Face drive</span></button>
+          <button id="btn-sound" class="tb icon-only" title="Mute sound" data-icon="sound"></button>
+          <button id="btn-help" class="tb icon-only" title="How to explore (H)" data-icon="help"></button>
+          <a id="hud-classic" href="/" class="tb tb-primary" title="Switch to the classic portfolio" data-icon="classic"><span>Classic site</span></a>
+        </div>
+      </header>
+
+      <button id="prompt"></button>
+
+      <nav id="dock" aria-label="Portfolio sections">
+        <p class="dock-hint" id="dock-hint">Drive into a glowing beam, or jump straight to a section</p>
+        <div class="dock-row" id="dock-row"></div>
+      </nav>
+
+      <div class="map-wrap">
+        <canvas id="minimap" width="168" height="168" aria-hidden="true"></canvas>
+        <p id="shards"><i></i>Shards <b id="shard-count">0/12</b></p>
+      </div>
+
+      <section id="facecam" aria-label="Face drive">
+        <header>
+          <b>Face drive</b>
+          <span id="face-fps">starting…</span>
+        </header>
+        <div class="face-view">
+          <video id="face-video" playsinline muted></video>
+          <canvas id="face-canvas"></canvas>
+        </div>
+        <p id="face-status">Requesting camera…</p>
+        <ul class="face-meters">
+          <li id="m-steer"><span>Turn head</span><em class="bi"><i></i></em><small>Steer</small></li>
+          <li id="m-smile"><span>Smile</span><em><i></i></em><small>Gas</small></li>
+          <li id="m-jaw"><span>Open mouth</span><em class="brake"><i></i></em><small>Brake</small></li>
+          <li id="m-brow"><span>Raise brows</span><em><i></i></em><small>Boost</small></li>
+          <li id="m-pucker"><span>Pucker lips</span><em><i></i></em><small>Jump</small></li>
+        </ul>
+        <p class="face-tip">Keep your mouth open after stopping to reverse. Keyboard still works.</p>
+        <div class="face-actions">
+          <button id="face-recal">Recalibrate</button>
+          <button id="face-off">Turn off</button>
+        </div>
+        <p class="face-privacy">Runs on your device with MediaPipe. Video is never uploaded.</p>
+      </section>
+
+      <div id="joy"><div id="joy-knob"></div></div>
+      <div class="touch-btns">
+        <button id="t-act" aria-label="Open section">Open</button>
+        <button id="t-jump" aria-label="Jump">Jump</button>
+      </div>
+    </div>
+
+    <!-- how to explore -->
+    <div id="help" aria-hidden="true">
+      <div class="help-card" role="dialog" aria-labelledby="help-title">
+        <h2 id="help-title">How to explore</h2>
+        <ol>
+          <li data-icon="keys"><b>Drive</b><span class="desk">W A S D or arrow keys · Shift to boost · Space to jump</span><span class="touch">Use the joystick in the bottom-left corner</span></li>
+          <li data-icon="pointer"><b>Open a section</b><span>Drive into a glowing beam and press <kbd>E</kbd>, or click any section in the bar at the bottom.</span></li>
+          <li data-icon="face"><b>Try face drive</b><span>Steer with your head, smile for gas, open your mouth to brake. Runs on-device.</span></li>
+          <li data-icon="spark"><b>Extras</b><span>Hit the ramps, smash the skill crates and collect the 12 hidden shards.</span></li>
+        </ol>
+        <div class="help-actions">
+          <button id="help-ok">Start driving</button>
+          <a href="/" class="help-classic">Prefer a normal page? Open the classic site</a>
+        </div>
+      </div>
+    </div>
+
+    <aside id="panel" aria-hidden="true">
+      <header>
+        <div>
+          <p id="panel-eyebrow"></p>
+          <h2 id="panel-title"></h2>
+        </div>
+        <button id="panel-close" aria-label="Close panel">✕</button>
+      </header>
+      <div id="panel-body"></div>
+    </aside>
+
+    <div id="toast" role="status"></div>
+    <div id="flash"></div>
+
+    <script type="module" src="/src/world/main.js"></script>
+  </body>
+</html>

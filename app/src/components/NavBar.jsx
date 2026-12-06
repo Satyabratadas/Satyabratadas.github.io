@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Menu, X, ArrowDownRight } from 'lucide-react';
+import { Search, Menu, X, ArrowDownRight, Gamepad2 } from 'lucide-react';
 
 export default function NavBar({ isNavOpen, setIsNavOpen }) {
   const [scrolled, setScrolled] = useState(false);
@@ -134,6 +134,10 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
             })}
           </div>
 
+          <a href="/world/" className="nav-game-pill" title="Switch to the interactive 3D game mode">
+            <Gamepad2 size={16} aria-hidden="true" /> Game mode
+          </a>
+
           <a
             href="#contact"
             className="btn-pill"
@@ -157,6 +161,9 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
           </a>
         </div>
 
+        <a href="/world/" className="nav-game-pill nav-game-pill--mobile" title="Switch to game mode">
+          <Gamepad2 size={16} aria-hidden="true" /> Game
+        </a>
         {/* Mobile menu toggle */}
         <button
           type="button"
@@ -240,6 +247,9 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
               </span>
             </a>
           ))}
+          <a href="/world/" className="nav-game-pill nav-game-pill--menu">
+            <Gamepad2 size={17} aria-hidden="true" /> Switch to game mode
+          </a>
           <a
             href="#contact"
             onClick={() => setIsNavOpen(false)}

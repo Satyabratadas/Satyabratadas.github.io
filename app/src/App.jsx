@@ -24,6 +24,7 @@ import {
   Cpu,
   Terminal,
   ExternalLink,
+  Gamepad2,
 } from 'lucide-react'
 import { SKILL_LIST, TECH_STACK_CATEGORIES, SKILLS_DICT } from './data/skillsData'
 import './App.css'
@@ -850,6 +851,10 @@ function App() {
               <a className="sagar-btn-primary" href="#projects">
                 <span>Explore Projects</span>
                 <ArrowDownRight size={18} />
+              </a>
+              <a className="sagar-btn-outline world-entry-btn" href="/world/" title="Explore this portfolio as a drivable 3D world">
+                <span>Enter 3D World</span>
+                <Gamepad2 size={16} aria-hidden="true" />
               </a>
               <a
                 className="sagar-btn-outline"
