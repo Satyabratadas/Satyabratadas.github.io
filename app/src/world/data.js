@@ -248,5 +248,5 @@ export const ZONES = [
   { id: 'projects', title: 'Project Gallery', label: 'Projects', color: '#a78bfa', angle: 120, icon: '▣' },
   { id: 'hackathons', title: 'Trophy Hall', label: 'Hackathons', tiny: 'Wins', color: '#fbbf24', angle: 180, icon: '♛' },
   { id: 'skills', title: 'Crystal Grove', label: 'Skills', color: '#f472b6', angle: 240, icon: '◆' },
-  { id: 'contact', title: 'Signal Tower', label: 'Contact', color: '#4ade80', angle: 300, icon: '⌁' },
+  { id: 'contact', title: 'Signal Tower', label: 'Contact', tiny: 'Mail', color: '#4ade80', angle: 300, icon: '⌁' },
 ]
