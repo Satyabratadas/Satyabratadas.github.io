@@ -1,4 +1,5 @@
 import { PROFILE, EXPERIENCE, PROJECTS, HACKATHONS, SKILLS, EDUCATION } from './data.js'
+import { statsPanel } from './live.js'
 
 const ext = (label, href) =>
   `<a class="w-pill" href="${href}" target="_blank" rel="noreferrer">${label} ↗</a>`
@@ -79,6 +80,7 @@ const hackathons = (focus) => `
 `
 
 const skills = () => `
+  <p class="w-muted">Live LeetCode &amp; GitHub numbers are in <b>Live Stats</b> (top-left widget or the dock).</p>
   <p class="w-muted">Every crystal in the grove is a tool I've shipped with.</p>
   ${SKILLS.map(
     (c) => `
@@ -87,11 +89,6 @@ const skills = () => `
       <div class="w-tags">${c.items.map((s) => `<span>${s}</span>`).join('')}</div>
     </div>`,
   ).join('')}
-  <div class="w-card">
-    <div class="w-card-top"><b>Problem solving</b><span>LeetCode</span></div>
-    <p>183+ problems solved, with a 52-week consistency streak.</p>
-    <div class="w-actions">${ext('LeetCode profile', PROFILE.leetcode)}</div>
-  </div>
 `
 
 const contact = () => `
@@ -106,7 +103,7 @@ const contact = () => `
   <div class="w-actions">${ext('Download CV', PROFILE.resume)}</div>
 `
 
-const RENDERERS = { about, experience, projects, hackathons, skills, contact }
+const RENDERERS = { about, experience, projects, hackathons, skills, contact, stats: statsPanel }
 
 export function renderPanel(id, focus) {
   return RENDERERS[id]?.(focus) ?? ''

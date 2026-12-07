@@ -9,6 +9,7 @@ import { buildCar, buildVegetation } from './models.js'
 import { Sound } from './audio.js'
 import { FaceControl } from './face.js'
 import { renderPanel } from './panels.js'
+import { mountLiveWidget, bindStatsPanel } from './live.js'
 import { ZONES } from './data.js'
 import { icon } from './icons.js'
 import './world.css'
@@ -283,15 +284,21 @@ function toast(html, ms = 2600) {
   toast.t = setTimeout(() => toastEl.classList.remove('show'), ms)
 }
 
+// panels that are not places on the island
+const EXTRA_PANELS = [{ id: 'stats', title: 'Live Feed', label: 'Live Stats', color: '#4ade80' }]
+let unbindPanel = null
+
 function openPanel(id, focus) {
-  const z = ZONES.find((x) => x.id === id)
+  const z = ZONES.find((x) => x.id === id) ?? EXTRA_PANELS.find((x) => x.id === id)
   if (!z) return
   keys.clear()
-  markVisited(id)
+  if (ZONES.includes(z)) markVisited(id)
   panel.style.setProperty('--zc', z.color)
   $('#panel-eyebrow').textContent = z.title
   $('#panel-title').textContent = z.label
+  unbindPanel?.()
   panelBody.innerHTML = renderPanel(id, focus)
+  unbindPanel = id === 'stats' ? bindStatsPanel(panelBody) : null
   panelBody.scrollTop = 0
   panel.classList.add('open')
   panel.setAttribute('aria-hidden', 'false')
@@ -306,6 +313,8 @@ function openPanel(id, focus) {
 }
 
 function closePanel() {
+  unbindPanel?.()
+  unbindPanel = null
   panel.classList.remove('open')
   panel.setAttribute('aria-hidden', 'true')
   panelOpen = false
@@ -326,11 +335,19 @@ dockRow.innerHTML =
     (z) =>
       `<button data-zone="${z.id}" style="--zc:${z.color}" title="Go to ${z.label}"><span class="d-ic">${icon(z.id, 19)}<i class="d-check">${icon('check', 11)}</i></span><span class="d-label" data-tiny="${z.tiny ?? z.short ?? z.label}">${z.short ?? z.label}</span></button>`,
   ).join('') +
+  `<button data-panel="stats" class="d-live" style="--zc:#4ade80" title="Live LeetCode &amp; GitHub stats"><span class="d-ic">${icon('live', 19)}</span><span class="d-label" data-tiny="Live">Stats</span></button>` +
   `<a class="d-cv" href="/Satyabrata_Software_engineer_resume.pdf" target="_blank" rel="noreferrer" title="Open résumé (PDF)"><span class="d-ic">${icon('resume', 19)}</span><span class="d-label" data-tiny="CV">Résumé</span></a>`
 dockRow.addEventListener('click', (e) => {
   const b = e.target.closest('button[data-zone]')
   if (b) travelTo(b.dataset.zone)
+  const p = e.target.closest('button[data-panel]')
+  if (p && state === 'play') openPanel(p.dataset.panel)
 })
+
+// always-on live activity widget (top-left); click for the full dashboards
+const liveWidget = $('#live-widget')
+mountLiveWidget(liveWidget)
+liveWidget.addEventListener('click', () => state === 'play' && openPanel('stats'))
 const visited = new Set()
 function markVisited(id) {
   if (visited.has(id)) return
@@ -587,6 +604,7 @@ function endCinematic() {
     if (!localStorage.getItem('sd_help_seen')) openHelp()
     const id = location.hash.slice(1)
     if (ZONES.some((z) => z.id === id)) travelTo(id)
+    else if (EXTRA_PANELS.some((z) => z.id === id)) openPanel(id)
   }, 400)
 }
 
