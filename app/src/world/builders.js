@@ -748,12 +748,14 @@ function hackathons(ctx, g) {
     ['Albie', '1st Overall · Gator Hack V'],
     ['Backfill', 'Solana Track Winner'],
     ['GeoEMERGE', 'NASA Data Winner'],
+    ['CypressWatch', 'SwampHacks XII'],
     ['Bend With Us', 'ShellHacks 2026'],
     ['JuggleIQ', 'Hacklytics 2026'],
   ]
-  const order = [3, 1, 0, 2, 4]
-  const heights = [1.2, 2.2, 3.2, 2.2, 1.2]
-  const slots = arcSlots(5, 46, 10, 4)
+  // HACKATHONS index per podium, left to right: winners in the middle, Albie tallest.
+  const order = [5, 3, 1, 0, 2, 4]
+  const heights = [1.2, 1.8, 2.6, 3.2, 2.6, 1.8]
+  const slots = arcSlots(order.length, 56, 11, 4)
   const podMat = new THREE.MeshStandardMaterial({ color: '#1f1a3d', roughness: 0.35, metalness: 0.6 })
   order.forEach((hi, k) => {
     const h = HACKATHONS[hi]
