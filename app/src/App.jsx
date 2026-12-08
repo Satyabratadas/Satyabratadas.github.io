@@ -184,7 +184,7 @@ function App() {
     if (!formState.email || !formState.message) return
     const subject = encodeURIComponent(`Portfolio Inquiry from ${formState.name || 'Visitor'}`)
     const body = encodeURIComponent(`Name: ${formState.name}\nEmail: ${formState.email}\n\nMessage:\n${formState.message}`)
-    window.open(`mailto:satyabratadas996@gmail.com?subject=${subject}&body=${body}`, '_blank')
+    window.open(`mailto:satyabrata.das1312@gmail.com?subject=${subject}&body=${body}`, '_blank')
     setFormSent(true)
   }
 
@@ -822,14 +822,14 @@ function App() {
 
             <div className="sagar-hero-creds-strip">
               <div className="sagar-cred-item">
-                <span className="sagar-cred-role">Computer Vision Engineer</span>
+                <span className="sagar-cred-role">Graduate Research Assistant</span>
                 <span style={{ color: '#64748b' }}>/</span>
-                <span className="sagar-cred-org">evy.io</span>
+                <span className="sagar-cred-org">UF TEA Lab</span>
               </div>
               <div className="sagar-cred-item">
-                <span className="sagar-cred-role">ML Research Assistant</span>
+                <span className="sagar-cred-role">Software Engineer, ML</span>
                 <span style={{ color: '#64748b' }}>/</span>
-                <span className="sagar-cred-org">University of Florida</span>
+                <span className="sagar-cred-org">Evy</span>
               </div>
               <div className="sagar-cred-item">
                 <span className="sagar-cred-role">Software Engineer</span>
@@ -913,7 +913,7 @@ function App() {
                 </svg>
               </a>
               <a
-                href="mailto:satyabratadas996@gmail.com"
+                href="mailto:satyabrata.das1312@gmail.com"
                 className="sagar-social-tile"
                 aria-label="Email Satyabrata"
                 title="Email"
@@ -1017,7 +1017,7 @@ function App() {
                     title="Current Role"
                     body={
                       <>
-                        Computer Vision Engineer at <strong>evy.io</strong>, building real-time gaze estimation, iris tracking, and behavioral anomaly models sustaining <strong>40+ FPS</strong>.
+                        Graduate Research Assistant at <strong>UF TEA Lab</strong> (pose uncertainty for 3D reconstruction) and Software Engineer, ML at <strong>Evy</strong>, shipping real-time AI interview monitoring at <strong>40 FPS</strong>.
                       </>
                     }
                   />
@@ -1061,7 +1061,7 @@ function App() {
                   </div>
 
                   <p>
-                    I&apos;m completing my M.S. in AI Systems at the University of Florida while working as a Computer Vision Engineer at Evy, where I build real-time eye tracking and behavioral analysis for AI-powered interview monitoring. My work covers MediaPipe Iris-based iris and pupil tracking, gaze estimation, blink detection, and behavioral anomaly detection — running in real time across varied lighting conditions, webcam hardware, and user environments.
+                    I&apos;m completing my M.S. in AI Systems at the University of Florida, where I&apos;m a Graduate Research Assistant in the TEA Lab researching uncertainty quantification for 3D reconstruction — guaranteed camera-pose bounds for safe autonomy. I&apos;m also a Software Engineer (Machine Learning) at Evy, where I owned the first production release of a real-time AI interview monitoring platform. My work there covers MediaPipe Iris-based iris and pupil tracking, gaze estimation, blink detection, and behavioral anomaly detection — running in real time across varied lighting conditions, webcam hardware, and user environments.
                   </p>
                   <p>
                     Before moving into AI, I spent 2+ years as a Software Engineer at ARC Document Solutions. There I engineered a real-time WebSocket sync layer for a product with 20,000+ monthly active users, reduced collaboration latency by 25%, integrated five payment gateways to cut failed transactions by 15%, and shipped iOS features that lifted order conversion by 10%. Earlier, I built Python and SSIS ETL pipelines processing 10M+ records per day at 99%+ accuracy, eliminating 20 hours of manual operations per week.
@@ -1346,6 +1346,34 @@ function App() {
               <div className="timeline-card" onMouseMove={handleCardMouseMove}>
                 <div className="timeline-top">
                   <div className="timeline-title-wrap">
+                    <h3>University of Florida, TEA Lab</h3>
+                    <span className="live-status-badge">
+                      <span className="live-status-ping"></span>
+                      Current Role
+                    </span>
+                  </div>
+                  <span className="pill">Oct 2026 – Present · Gainesville, FL · On-site</span>
+                </div>
+                <p className="muted">Graduate Research Assistant</p>
+                <ul className="bullets">
+                  <li>
+                    Research uncertainty quantification for 3D reconstruction, computing guaranteed camera-pose bounds
+                    for safe autonomy.
+                  </li>
+                  <li>
+                    Built a ground-truth benchmark with 3D rendering and reconstruction to evaluate pose-uncertainty
+                    methods, improving true-pose coverage from under <strong>10%</strong> to over <strong>90%</strong> of
+                    cameras.
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            <article className="timeline-item is-current">
+              <div className="timeline-marker" />
+              <div className="timeline-card" onMouseMove={handleCardMouseMove}>
+                <div className="timeline-top">
+                  <div className="timeline-title-wrap">
                     <a
                       href="https://evy.io/"
                       target="_blank"
@@ -1353,7 +1381,7 @@ function App() {
                       className="timeline-company-title-link"
                       title="Visit evy.io"
                     >
-                      <h3>evy.io</h3>
+                      <h3>Evy</h3>
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="timeline-external-icon">
                         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                         <polyline points="15 3 21 3 21 9"></polyline>
@@ -1367,29 +1395,23 @@ function App() {
                   </div>
                   <span className="pill">May 2026 – Present · Part-time · Florida, USA · Remote</span>
                 </div>
-                <p className="muted">Computer Vision Engineer · Machine Learning</p>
+                <p className="muted">Software Engineer, Machine Learning</p>
                 <ul className="bullets">
                   <li>
-                    Build real-time eye tracking, iris detection, and blink detection for AI interview monitoring
-                    using Python, OpenCV, and MediaPipe, sustaining <strong>40 FPS</strong> real-time inference on standard
-                    consumer webcams.
+                    Owned the first production release of a real-time AI interview monitoring platform end to end,
+                    from design to deployment.
                   </li>
                   <li>
-                    Improve gaze estimation accuracy and model robustness under glasses glare, off-axis head pose,
-                    and low-light conditions through calibration validation and adaptive thresholding, validated
-                    across <strong>50+</strong> test configurations.
+                    Optimized the in-browser inference and deployment pipeline to sustain <strong>40 FPS</strong> on
+                    consumer webcams and low-end hardware.
                   </li>
                   <li>
-                    Develop deep learning anomaly detection models in PyTorch and TensorFlow that classify behavioral
-                    patterns from three signal streams: gaze direction, iris movement, and blink cadence.
+                    Strengthened reliability under glare, head pose, and low light via adaptive thresholding across
+                    <strong> 50</strong> test configurations.
                   </li>
                   <li>
-                    Engineer browser-based model inference and deployment pipelines for real-time gaze tracking,
-                    holding frame-rate performance on lower-end consumer hardware without degrading accuracy.
-                  </li>
-                  <li>
-                    Own the eye-tracking system end to end alongside the founding team, from prototype through
-                    evaluation to the first production release.
+                    Developed PyTorch/TensorFlow anomaly detection models over <strong>3</strong> real-time signal
+                    streams (gaze, iris, blink).
                   </li>
                 </ul>
                 <div className="timeline-actions">
@@ -1419,25 +1441,21 @@ function App() {
               <div className="timeline-card" onMouseMove={handleCardMouseMove}>
                 <div className="timeline-top">
                   <h3>University of Florida</h3>
-                  <span className="pill">Mar 2026 – May 2026 · Part-time · Florida, USA · On-site</span>
+                  <span className="pill">Mar 2026 – May 2026 · Part-time · Gainesville, FL · On-site</span>
                 </div>
                 <p className="muted">Machine Learning Research Assistant</p>
                 <ul className="bullets">
                   <li>
-                    Developed video-based kinematic analysis pipelines for Parkinson&apos;s disease assessment using
-                    MediaPipe 3D pose estimation, processing <strong>1,000+</strong> clinical movement recordings.
+                    Created an end-to-end Python data pipeline running MediaPipe 3D pose estimation across
+                    <strong> 1,000+</strong> clinical patient videos.
                   </li>
                   <li>
-                    Engineered biomechanical feature extraction from clinical movement recordings, computing joint
-                    angles, angular velocity, movement timing, and left-right symmetry metrics for downstream modeling.
+                    Extracted <strong>3</strong> biomechanical feature sets (joint angles, angular velocity, symmetry)
+                    from landmark time-series data.
                   </li>
                   <li>
-                    Trained regression models mapping extracted movement features to clinician-rated severity scores,
-                    automating a step previously done by manual video review.
-                  </li>
-                  <li>
-                    Delivered a documented, reproducible codebase to the research group, enabling continued analysis
-                    after the assignment ended.
+                    Trained regression models on <strong>1,000+</strong> recordings to predict clinician-rated severity
+                    scores, automating manual review.
                   </li>
                 </ul>
               </div>
@@ -1453,21 +1471,21 @@ function App() {
                 <p className="muted">IT &amp; Operations Contractor</p>
                 <ul className="bullets">
                   <li>
-                    Administered EHR and practice-management systems for a telehealth psychiatry group, supporting
-                    <strong>20</strong> clinicians and <strong>10,000+</strong> patient records under strict HIPAA
-                    confidentiality requirements.
+                    Automated intake reconciliation with Python scripts, eliminating <strong>30 hours</strong> of manual
+                    data entry per week.
                   </li>
                   <li>
-                    Processed patient intake, scheduling, and insurance workflows for <strong>5,000+</strong> appointments
-                    per month, reducing scheduling conflicts by <strong>25%</strong>.
+                    Reduced scheduling conflicts by <strong>25%</strong> across <strong>5,000+</strong> monthly
+                    appointments through automated data validation.
+                  </li>
+                  <li>
+                    Administered EHR and practice-management systems for a telehealth psychiatry group, supporting
+                    <strong> 20</strong> clinicians and <strong>10,000+</strong> patient records under strict HIPAA
+                    confidentiality requirements.
                   </li>
                   <li>
                     Resolved <strong>2,000+</strong> IT support requests per month across telehealth and EHR platforms,
                     cutting average resolution time by <strong>20%</strong>.
-                  </li>
-                  <li>
-                    Automated intake data reconciliation with Python scripting, eliminating <strong>30 hours</strong> of
-                    manual entry per week.
                   </li>
                 </ul>
               </div>
@@ -1483,21 +1501,20 @@ function App() {
                 <p className="muted">Software Engineer</p>
                 <ul className="bullets">
                   <li>
-                    Engineered a real-time WebSocket sync layer for ARC Facilities (<strong>20K+</strong> monthly active
-                    users), cutting collaboration latency by <strong>25%</strong> and reducing support tickets
-                    ~<strong>30%</strong> quarter over quarter.
+                    Engineered a real-time WebSocket sync layer for ARC Facilities (<strong>20K+</strong> MAU), reducing
+                    latency by <strong>25%</strong> and support tickets ~<strong>30%</strong> QoQ.
                   </li>
                   <li>
-                    Integrated <strong>5</strong> payment gateways (Razorpay, Paytm, Cashfree, Braintree, Elavon) plus
-                    reCAPTCHA into ARC Print, reducing failed transactions by <strong>15%</strong>.
+                    Integrated <strong>5</strong> payment gateway APIs (Razorpay, Paytm, Cashfree, Braintree, Elavon) into
+                    ARC Print, cutting failed transactions by <strong>15%</strong>.
+                  </li>
+                  <li>
+                    Redesigned the data and concurrency layer with GCD multithreading, cutting load time by
+                    <strong> 30%</strong> and eliminating UI freezes.
                   </li>
                   <li>
                     Redesigned the Managed Print Services UI and built a SwiftUI filter interface, increasing order
                     conversion by <strong>10%</strong>.
-                  </li>
-                  <li>
-                    Rebuilt the data and concurrency layer with Core Data and GCD multithreading, cutting app load time
-                    by <strong>30%</strong> and eliminating UI freezes flagged in QA.
                   </li>
                   <li>
                     Conducted R&amp;D on WPA, WPA2, and WPA3 Wi-Fi security protocols, evaluating authentication and
@@ -1554,26 +1571,22 @@ function App() {
               <div className="timeline-marker" />
               <div className="timeline-card" onMouseMove={handleCardMouseMove}>
                 <div className="timeline-top">
-                  <h3>SCI-BI</h3>
+                  <h3>SCI-BI Software Pvt Ltd</h3>
                   <span className="pill">Jul 2021 – Dec 2021 · Internship · Chennai, India · Remote</span>
                 </div>
-                <p className="muted">Software Trainee</p>
+                <p className="muted">Software Engineer Trainee</p>
                 <ul className="bullets">
                   <li>
-                    Built Python and SSIS ETL pipelines for the Mahindra Finance project, processing
-                    <strong>10M+</strong> records daily at <strong>99%+</strong> accuracy.
+                    Delivered Python and SSIS ETL data pipelines processing <strong>10M+</strong> records daily with
+                    <strong> 99%+</strong> data accuracy.
+                  </li>
+                  <li>
+                    Tuned SQL queries with Prometheus/Grafana monitoring, cutting report time by <strong>40%</strong> and
+                    pipeline failures by <strong>25%</strong>.
                   </li>
                   <li>
                     Automated ingestion workflows that eliminated <strong>20 hours</strong> of manual operations per week,
                     freeing the analyst team to focus on insights over data entry.
-                  </li>
-                  <li>
-                    Optimized SQL queries and data transformations, reducing report generation time by
-                    <strong>40%</strong> for BI stakeholders.
-                  </li>
-                  <li>
-                    Partnered with the BI team to validate reliability across financial datasets, reducing pipeline
-                    failures by <strong>25%</strong>.
                   </li>
                 </ul>
               </div>
@@ -1733,6 +1746,85 @@ function App() {
                 </li>
                 <li>
                   Architected an on-chain auditability layer on Solana: froze strategy rules, transaction cost models, and dataset fingerprints into SHA-256 hashes written as on-chain memos, enabling single-command cryptographic verification of backtest integrity against tampering.
+                </li>
+              </ul>
+            </article>
+
+            <article className="info-card">
+              <div className="info-card-top">
+                <div className="project-card-title-row">
+                  <h3>SwampHacks XII — CypressWatch</h3>
+                  <div className="project-card-actions">
+                    <div className="project-info-with-tooltip">
+                      <a
+                        href="https://devpost.com/software/cypresswatch"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="project-info-icon"
+                        aria-label="View CypressWatch on Devpost"
+                        onClick={(e) => e.currentTarget.blur()}
+                        onMouseLeave={(e) => e.currentTarget.blur()}
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <path d="M12 16v-4M12 8h.01" />
+                        </svg>
+                      </a>
+                      <span className="project-tooltip">View on Devpost</span>
+                    </div>
+                    <div className="project-info-with-tooltip">
+                      <a
+                        href="https://github.com/AIForge10/CypressWatch"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="project-info-icon"
+                        aria-label="View CypressWatch on GitHub"
+                        onClick={(e) => e.currentTarget.blur()}
+                        onMouseLeave={(e) => e.currentTarget.blur()}
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                        </svg>
+                      </a>
+                      <span className="project-tooltip">View on GitHub</span>
+                    </div>
+                  </div>
+                </div>
+                <span className="pill">36h · Sperry Tech PlanIT Control Challenge</span>
+              </div>
+              <p className="muted">University of Florida · Gainesville, FL</p>
+              <ul className="bullets">
+                <li>
+                  Hazard-safety platform for utility field crews across <strong>60</strong> Florida power plants:
+                  lightning stop-work alerts (10 mi / 30 min rule), on-site hardware buzzers, and an AI hazard score
+                  (0–10) with plain-English reasons.
+                </li>
+                <li>
+                  Built the LightGBM hazard-risk model, reaching <strong>0.889</strong> ROC-AUC vs. a 0.664 baseline.
+                </li>
+                <li>
+                  Built Gemini-powered bilingual (EN/ES) daily crew briefings and AI triage of crew photo reports.
+                </li>
+                <li>
+                  Built the TimescaleDB (Tiger Data) backend with Solana-anchored audit logs.
                 </li>
               </ul>
             </article>
@@ -2527,14 +2619,14 @@ function App() {
               </p>
 
               <a
-                href="mailto:satyabratadas996@gmail.com"
+                href="mailto:satyabrata.das1312@gmail.com"
                 className="sagar-contact-card contact-card-blue"
                 title="Email Satyabrata"
               >
                 <div className="sagar-contact-card-icon">✉️</div>
                 <div className="sagar-contact-card-info">
                   <span className="sagar-contact-card-label">Email</span>
-                  <span className="sagar-contact-card-val">satyabratadas996@gmail.com</span>
+                  <span className="sagar-contact-card-val">satyabrata.das1312@gmail.com</span>
                 </div>
                 <span className="sagar-contact-card-arrow">↗</span>
               </a>

@@ -10,7 +10,7 @@ const FACTS = [
   {
     icon: Briefcase,
     label: 'CURRENT ROLE',
-    value: 'Computer Vision Engineer @ evy.io',
+    value: 'Grad Research Assistant @ UF TEA Lab · SWE, ML @ Evy',
   },
   {
     icon: GraduationCap,
