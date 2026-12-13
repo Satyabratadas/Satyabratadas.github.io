@@ -1,0 +1,13 @@
+Quest hero character (public/quest/hero.glb)
+
+Assembled from CC0 1.0 (public domain) assets by Quaternius - https://quaternius.com
+  - Universal Base Characters (head, eyes, eyebrows, hair, beard)
+  - Modular Character Outfits - Fantasy (ranger outfit, colourway 3)
+  - Universal Animation Library (idle, walk, jog, sprint, jump, roll, interact, swim, sword)
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Oracle narration (public/quest/oracle.mp3)
+
+Rendered with Piper using the en_US-joe-medium voice, trained on CC0 recordings.
+Voice model card: https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/joe/medium/MODEL_CARD
