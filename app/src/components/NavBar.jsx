@@ -10,7 +10,7 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
       setScrolled(window.scrollY > 20);
 
       // Determine active section
-      const sections = ['home', 'about', 'education', 'experience', 'skills', 'hackathons', 'projects', 'contact'];
+      const sections = ['home', 'about', 'education', 'skills', 'experience', 'hackathons', 'projects', 'contact'];
       for (const id of sections) {
         const el = document.getElementById(id);
         if (el) {
@@ -30,8 +30,8 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
   const navItems = [
     { label: 'About', href: '#about', id: 'about' },
     { label: 'Education', href: '#education', id: 'education' },
-    { label: 'Experience', href: '#experience', id: 'experience' },
     { label: 'Skills', href: '#skills', id: 'skills' },
+    { label: 'Experience', href: '#experience', id: 'experience' },
     { label: 'Hackathons', href: '#hackathons', id: 'hackathons' },
     { label: 'Projects', href: '#projects', id: 'projects' },
   ];
