@@ -2,17 +2,22 @@
 // ruins, vegetation, water, relics and a tiny collision model the hero walks on.
 import * as THREE from 'three'
 import { Sky } from 'three/examples/jsm/objects/Sky.js'
-import { Water } from 'three/examples/jsm/objects/Water.js'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ZONES, EXPERIENCE, PROJECTS, HACKATHONS, SKILLS } from '../world/data.js'
-import { masonry, stone, groundDetail, bark, leafCard, waterNormals, worldUV } from './textures.js'
+import { masonry, stone, groundDetail, bark, leafCard, worldUV } from './textures.js'
+import { flame } from './fire.js'
 
 export const WORLD_R = 96
 export const SITE_R = 56
 export const PLAZA_R = 15
 export const WATER_Y = -0.55
 export const LAKE = { x: -36, z: 62, r: 13 }
+const WATER_RADIUS = LAKE.r + 6
 export const SUN_DIR = new THREE.Vector3(-1, 0.22, -0.42).normalize()
+
+export function overPond(x, z) {
+  return Math.hypot(x - LAKE.x, z - LAKE.z) < WATER_RADIUS
+}
 
 /* ================================================================ helpers */
 
@@ -106,9 +111,14 @@ export function heightAt(x, z) {
   h += m * m * (34 + fbm(x * 0.035 + 11, z * 0.035 + 5) * 34)
   // lake basin with a small island in the middle
   const dl = Math.hypot(x - LAKE.x, z - LAKE.z)
-  const basin = 1 - smooth(LAKE.r - 5, LAKE.r + 7, dl)
-  h = lerp(h, -2.3, basin)
-  h += (1 - smooth(0, 3.6, dl)) * 2.2
+  if (dl < WATER_RADIUS + 5) {
+    const basin = 1 - smooth(LAKE.r - 5, LAKE.r + 7, dl)
+    h = lerp(h, -2.3, basin)
+    h += (1 - smooth(0, 3.6, dl)) * 2.2
+    // Close the basin with a dry bank, even where the surrounding valley dips.
+    const bank = smooth(WATER_RADIUS - 4, WATER_RADIUS - 1, dl) * (1 - smooth(WATER_RADIUS, WATER_RADIUS + 5, dl))
+    h = lerp(h, Math.max(h, WATER_Y + 0.28), bank)
+  }
   return lerp(h, 0, flatness(x, z))
 }
 
@@ -299,6 +309,21 @@ function buildTerrain(ctx) {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   geo.computeVertexNormals()
+  ctx.terrainHeight = (x, z) => {
+    const u = (x / SIZE + 0.5) * SEG
+    const v = (z / SIZE + 0.5) * SEG
+    if (u < 0 || u > SEG || v < 0 || v > SEG) return heightAt(x, z)
+    const col = Math.min(SEG - 1, Math.floor(u))
+    const row = Math.min(SEG - 1, Math.floor(v))
+    const a = row * (SEG + 1) + col
+    const dx = u - col
+    const dz = v - row
+    // PlaneGeometry divides each grid square along the same diagonal.
+    const b = pos.getY(a + SEG + 1)
+    const d = pos.getY(a + 1)
+    if (dx + dz <= 1) return pos.getY(a) * (1 - dx - dz) + d * dx + b * dz
+    return pos.getY(a + SEG + 2) * (dx + dz - 1) + b * (1 - dx) + d * (1 - dz)
+  }
   const det = groundDetail()
   det.map.repeat.set(72, 72)
   det.normalMap.repeat.set(72, 72)
@@ -327,75 +352,128 @@ function buildTerrain(ctx) {
 }
 
 function buildWater(ctx) {
-  if (!ctx.lowPower) {
-    // planar reflections of the sky, temples and the hero
-    const water = new Water(new THREE.CircleGeometry(LAKE.r + 6, 64), {
-      textureWidth: 512,
-      textureHeight: 512,
-      waterNormals: waterNormals(),
-      sunDirection: SUN_DIR.clone(),
-      sunColor: '#ffe0b0',
-      waterColor: '#1d4a4f',
-      distortionScale: 0.9,
-      fog: true,
-    })
-    water.material.uniforms.size.value = 9
-    water.rotation.x = -Math.PI / 2
-    water.position.set(LAKE.x, WATER_Y, LAKE.z)
-    ctx.scene.add(water)
-    ctx.water = water
-    ctx.updaters.push((t, dt) => (water.material.uniforms.time.value += dt * 0.4))
-    return
+  const size = 2 * WATER_RADIUS
+  const geo = new THREE.PlaneGeometry(size, size, 64, 64).rotateX(-Math.PI / 2)
+  const pos = geo.attributes.position
+  const depths = new Float32Array(pos.count)
+  for (let i = 0; i < pos.count; i++) {
+    const x = LAKE.x + pos.getX(i)
+    const z = LAKE.z + pos.getZ(i)
+    depths[i] = overPond(x, z) ? WATER_Y - ctx.terrainHeight(x, z) : -1
   }
-  const c = document.createElement('canvas')
-  c.width = c.height = 256
-  const g = c.getContext('2d')
-  const img = g.createImageData(256, 256)
-  for (let y = 0; y < 256; y++)
-    for (let x = 0; x < 256; x++) {
-      const i = (y * 256 + x) * 4
-      const a = Math.sin((x / 256) * Math.PI * 8 + Math.sin((y / 256) * Math.PI * 4) * 1.5)
-      const b = Math.cos((y / 256) * Math.PI * 6 + Math.sin((x / 256) * Math.PI * 2) * 2)
-      img.data[i] = 128 + a * 40
-      img.data[i + 1] = 128 + b * 40
-      img.data[i + 2] = 255
-      img.data[i + 3] = 255
-    }
-  g.putImageData(img, 0, 0)
-  const normal = new THREE.CanvasTexture(c)
-  normal.wrapS = normal.wrapT = THREE.RepeatWrapping
-  normal.repeat.set(9, 9)
-  const mat = new THREE.MeshStandardMaterial({
-    color: '#2f8f99',
-    roughness: 0.08,
-    metalness: 0.15,
+  geo.setAttribute('pondDepth', new THREE.BufferAttribute(depths, 1))
+
+  const time = { value: 0 }
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      time,
+      sunDir: { value: SUN_DIR },
+      shallow: { value: new THREE.Color('#62d6c8') },
+      deep: { value: new THREE.Color('#239dba') },
+      skyTint: { value: new THREE.Color('#b4def3') },
+    },
     transparent: true,
-    opacity: 0.82,
-    normalMap: normal,
-    normalScale: new THREE.Vector2(0.14, 0.14),
+    depthWrite: false,
+    fog: true,
+    vertexShader: `
+      #include <fog_pars_vertex>
+      attribute float pondDepth;
+      varying float vDepth;
+      varying vec3 vWorld;
+      void main() {
+        vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+        vDepth = pondDepth;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: `
+      #include <fog_pars_fragment>
+      uniform float time;
+      uniform vec3 sunDir, shallow, deep, skyTint;
+      varying float vDepth;
+      varying vec3 vWorld;
+      void main() {
+        if (vDepth <= 0.0) discard;
+        vec2 p = vWorld.xz;
+        float waveA = sin(dot(p, vec2(2.1, 1.25)) + time * 1.5);
+        float waveB = sin(dot(p, vec2(-1.8, 2.7)) - time * 1.2);
+        vec3 n = normalize(vec3(waveA * 0.055 + waveB * 0.035, 1.0, waveB * 0.06 - waveA * 0.025));
+        vec3 view = normalize(cameraPosition - vWorld);
+        float fresnel = pow(1.0 - clamp(dot(view, n), 0.0, 1.0), 4.0);
+        float glint = pow(max(dot(reflect(-sunDir, n), view), 0.0), 96.0);
+        float depthTint = smoothstep(0.0, 1.8, vDepth);
+        vec3 color = mix(shallow, deep, depthTint);
+        color = mix(color, skyTint, 0.12 + fresnel * 0.55);
+        color += vec3(0.20, 0.36, 0.37) * pow(0.5 + 0.5 * waveA * waveB, 6.0) * (1.0 - depthTint * 0.7);
+        color += vec3(1.0, 0.85, 0.6) * glint * 0.55;
+        float alpha = smoothstep(0.0, 0.18, vDepth) * (0.24 + depthTint * 0.40 + fresnel * 0.25);
+        gl_FragColor = vec4(color, alpha);
+        #include <fog_fragment>
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
   })
-  const water = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r + 6, 48), mat)
-  water.rotation.x = -Math.PI / 2
+  const water = new THREE.Mesh(geo, mat)
   water.position.set(LAKE.x, WATER_Y, LAKE.z)
   ctx.scene.add(water)
-  ctx.updaters.push((t) => {
-    normal.offset.set(t * 0.012, t * 0.008)
-  })
+  ctx.water = water
+  ctx.updaters.push((t) => (time.value = t))
 }
 
 /* ================================================================ collision */
 
-// Solids: cylinders { c: 1, x, z, r, y0, y1 } and oriented boxes { x, z, hx, hz, cs, sn, y0, y1 }.
+// Solids include cylinders, oriented boxes, and boxes with a sloped cross-section.
 export const STEP = 0.62
 export const HERO_H = 1.8
+export const HERO_RADIUS = 0.42
+const RAIL_CLEARANCE = 0.06
 
-export function makeCollider(solids) {
+// Clip the rail's [local Z, world Y] cross-section and project onto the other axis.
+function sectionSpan(section, low, high, axis) {
+  const other = 1 - axis
+  const cuts = low === high ? [low] : [low, high]
+  let min = Infinity
+  let max = -Infinity
+  for (let i = 0; i < section.length; i++) {
+    const a = section[i]
+    const b = section[(i + 1) % section.length]
+    if (a[axis] >= low && a[axis] <= high) {
+      min = Math.min(min, a[other])
+      max = Math.max(max, a[other])
+    }
+    for (const cut of cuts) {
+      if (cut <= Math.min(a[axis], b[axis]) || cut >= Math.max(a[axis], b[axis])) continue
+      const t = (cut - a[axis]) / (b[axis] - a[axis])
+      const point = lerp(a[other], b[other], t)
+      min = Math.min(min, point)
+      max = Math.max(max, point)
+    }
+  }
+  return min <= max ? [min, max] : null
+}
+
+function railHeights(s, x, z, radius = 0) {
+  const dx = x - s.x
+  const dz = z - s.z
+  const lx = dx * s.cs - dz * s.sn
+  const lz = dx * s.sn + dz * s.cs
+  const side = Math.max(0, Math.abs(lx) - s.hx)
+  if (side > radius) return null
+  const reach = Math.sqrt(radius * radius - side * side)
+  return sectionSpan(s.section, lz - reach, lz + reach, 0)
+}
+
+export function makeCollider(solids, terrainHeight = heightAt) {
   // coarse spatial hash so each query only checks nearby solids
   const CELL = 8
   const grid = new Map()
   const key = (i, j) => i * 4096 + j
   for (const s of solids) {
-    const ext = s.c ? s.r : Math.hypot(s.hx, s.hz)
+    const ext = (s.c ? s.r : Math.hypot(s.hx, s.hz)) + 0.8
     for (let i = Math.floor((s.x - ext) / CELL); i <= Math.floor((s.x + ext) / CELL); i++)
       for (let j = Math.floor((s.z - ext) / CELL); j <= Math.floor((s.z + ext) / CELL); j++) {
         const k = key(i, j)
@@ -416,9 +494,16 @@ export function makeCollider(solids) {
 
   /** Highest walkable surface under (x,z) reachable from feet height `feet`. */
   function ground(x, z, feet = Infinity) {
-    let g = heightAt(x, z)
+    let g = terrainHeight(x, z)
     for (const s of near(x, z)) {
-      if (s.y1 <= feet + STEP && s.y1 > g && inside(s, x, z, 0.12)) g = s.y1
+      if (s.y1 <= g) continue
+      if (s.section) {
+        const rail = railHeights(s, x, z)
+        if (rail && rail[1] <= feet + RAIL_CLEARANCE) g = Math.max(g, rail[1])
+        continue
+      }
+      const surface = s.surface ? s.surface(x, z) : inside(s, x, z, 0.12) ? s.y1 : -Infinity
+      if (surface <= feet + STEP && surface > g) g = surface
     }
     return g
   }
@@ -428,23 +513,43 @@ export function makeCollider(solids) {
     let hit = false
     for (let it = 0; it < 2; it++) {
       for (const s of near(p.x, p.z)) {
-        if (s.y1 <= feet + STEP || s.y0 >= feet + HERO_H) continue
+        const clearance = s.section ? RAIL_CLEARANCE : STEP
+        if (s.y1 <= feet + clearance || s.y0 >= feet + HERO_H) continue
         const dx = p.x - s.x
         const dz = p.z - s.z
         if (s.c) {
           const d = Math.hypot(dx, dz)
           const min = s.r + r
           if (d < min) {
-            const k = d > 1e-5 ? (min - d) / d : 1
-            p.x += dx * k
-            p.z += dz * k
+            const nx = d > 1e-5 ? dx / d : 1
+            const nz = d > 1e-5 ? dz / d : 0
+            let target = min
+            if (s.surface) {
+              // Find the visible slope that the capsule contacts along this radius.
+              const threshold = feet + STEP
+              let blocked = Math.max(0, d - r)
+              if (s.surface(s.x + nx * blocked, s.z + nz * blocked) <= threshold) continue
+              let free = s.r
+              for (let i = 0; i < 5; i++) {
+                const mid = (blocked + free) * 0.5
+                if (s.surface(s.x + nx * mid, s.z + nz * mid) > threshold) blocked = mid
+                else free = mid
+              }
+              target = free + r
+            }
+            p.x += nx * (target - d)
+            p.z += nz * (target - d)
             hit = true
           }
         } else {
+          const span = s.section && sectionSpan(s.section, feet + clearance, feet + HERO_H, 1)
+          if (s.section && !span) continue
+          const back = span ? span[0] : -s.hz
+          const front = span ? span[1] : s.hz
           const lx = dx * s.cs - dz * s.sn
           const lz = dx * s.sn + dz * s.cs
           const cx = Math.max(-s.hx, Math.min(s.hx, lx))
-          const cz = Math.max(-s.hz, Math.min(s.hz, lz))
+          const cz = Math.max(back, Math.min(front, lz))
           let ox = lx - cx
           let oz = lz - cz
           const d = Math.hypot(ox, oz)
@@ -457,14 +562,14 @@ export function makeCollider(solids) {
           } else {
             // centre is inside the box: leave through the nearest face
             const px = s.hx - Math.abs(lx)
-            const pz = s.hz - Math.abs(lz)
+            const pz = Math.min(lz - back, front - lz)
             if (px < pz) {
               nx = Math.sign(lx) || 1
               nz = 0
               push = px + r
             } else {
               nx = 0
-              nz = Math.sign(lz) || 1
+              nz = lz - back < front - lz ? -1 : 1
               push = pz + r
             }
           }
@@ -479,14 +584,107 @@ export function makeCollider(solids) {
     return hit
   }
 
+  function ceiling(x, z, head, radius) {
+    let limit = Infinity
+    for (const s of near(x, z)) {
+      if (!s.section || s.y1 < head) continue
+      const rail = railHeights(s, x, z, radius)
+      if (rail && rail[0] >= head - 0.001) limit = Math.min(limit, rail[0])
+    }
+    return limit
+  }
+
+  function ledge(p, dx, dz) {
+    let closest = null
+    let reach = 0.88
+    for (const s of near(p.x, p.z)) {
+      const rise = s.y1 - p.y
+      if (s.c || s.section || rise < 0.56 || rise > 1.68) continue
+      const ox = p.x - s.x
+      const oz = p.z - s.z
+      const lx = ox * s.cs - oz * s.sn
+      const lz = ox * s.sn + oz * s.cs
+      const vx = dx * s.cs - dz * s.sn
+      const vz = dx * s.sn + dz * s.cs
+      for (const alongX of [true, false]) {
+        const from = alongX ? lx : lz
+        const half = alongX ? s.hx : s.hz
+        const side = Math.sign(from)
+        const toward = alongX ? vx : vz
+        if (half < 0.39 || Math.abs(from) <= half || side * toward > -0.28) continue
+        const distance = (side * half - from) / toward
+        if (distance > reach) continue
+        const across = alongX ? lz + vz * distance : lx + vx * distance
+        if (Math.abs(across) > (alongX ? s.hz : s.hx) - 0.29) continue
+
+        const nx = side * (alongX ? s.cs : s.sn)
+        const nz = side * (alongX ? -s.sn : s.cs)
+        const edge = new THREE.Vector3(p.x + dx * distance, s.y1, p.z + dz * distance)
+        const top = new THREE.Vector3(edge.x - nx * 0.45, s.y1, edge.z - nz * 0.45)
+        const hangX = edge.x + nx * 0.37
+        const hangZ = edge.z + nz * 0.37
+        const railInWay = near(hangX, hangZ).some((other) => {
+          if (!other.section) return false
+          const rail = railHeights(other, hangX, hangZ, HERO_RADIUS)
+          return rail && rail[1] > p.y + RAIL_CLEARANCE && rail[0] < top.y + HERO_H
+        })
+        if (railInWay) continue
+        const obstructed = near(top.x, top.z).some((other) => {
+          if (other === s || other.y1 <= top.y + 0.05 || other.y0 >= top.y + HERO_H) return false
+          if (other.section) {
+            const rail = railHeights(other, top.x, top.z, HERO_RADIUS)
+            return rail && rail[1] > top.y + 0.05 && rail[0] < top.y + HERO_H
+          }
+          return other.surface ? other.surface(top.x, top.z) > top.y + 0.05 : inside(other, top.x, top.z, 0.27)
+        })
+        if (obstructed || terrainHeight(top.x, top.z) > top.y + 0.05) continue
+        closest = { edge, top, nx, nz, hangX, hangZ }
+        reach = distance
+      }
+    }
+    return closest
+  }
+
   /** Is the point inside terrain or any solid? (camera occlusion) */
   function blocked(x, y, z) {
-    if (y < heightAt(x, z) + 0.3) return true
-    for (const s of near(x, z)) if (y > s.y0 && y < s.y1 + 0.2 && inside(s, x, z, 0.25)) return true
+    if (y < terrainHeight(x, z) + 0.3) return true
+    for (const s of near(x, z)) {
+      if (y <= s.y0 || y >= s.y1 + 0.2) continue
+      if (s.section) {
+        const rail = railHeights(s, x, z, 0.18)
+        if (rail && y >= rail[0] - 0.08 && y <= rail[1] + 0.08) return true
+        continue
+      }
+      if (s.surface ? y < s.surface(x, z) + 0.2 : inside(s, x, z, 0.25)) return true
+    }
     return false
   }
 
-  return { ground, resolve, blocked }
+  return { ground, resolve, ceiling, ledge, blocked }
+}
+
+function addMeshSolid(ctx, geometry, matrix) {
+  if (!geometry.boundingBox) geometry.computeBoundingBox()
+  const { min, max } = geometry.boundingBox.clone().applyMatrix4(matrix)
+  const x = (min.x + max.x) * 0.5
+  const z = (min.z + max.z) * 0.5
+  const r = Math.hypot(max.x - x, max.z - z)
+  const mesh = new THREE.Mesh(geometry, ctx.mat.rock)
+  mesh.matrixWorld.copy(matrix)
+  const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0))
+  const hits = []
+  ctx.solids.push({
+    c: 1, x, z, r, y0: min.y, y1: max.y,
+    surface(px, pz) {
+      if (px < min.x || px > max.x || pz < min.z || pz > max.z) return -Infinity
+      ray.ray.origin.set(px, max.y + 0.1, pz)
+      hits.length = 0
+      mesh.raycast(ray, hits)
+      let height = -Infinity
+      for (const hit of hits) height = Math.max(height, hit.point.y)
+      return height
+    },
+  })
 }
 
 /* ================================================================ build kit */
@@ -541,103 +739,40 @@ function makeGroup(ctx, x, z, rot) {
 
 /* ---------------------------------------------------------------- fire */
 
-let FLAME_TEX = null
-function flameTexture() {
-  if (FLAME_TEX) return FLAME_TEX
-  const c = document.createElement('canvas')
-  c.width = 128
-  c.height = 256
-  const g = c.getContext('2d')
-  // teardrop: a radial gradient stretched upward, with a few licks
-  for (let i = 0; i < 7; i++) {
-    const x = 64 + (i - 3) * 9 * Math.sin(i * 1.7)
-    const y = 190 - i * 6
-    g.save()
-    g.translate(x, y)
-    g.scale(1, 2.6 + (i % 3) * 0.4)
-    const grd = g.createRadialGradient(0, 0, 0, 0, 0, 34 - i * 2)
-    grd.addColorStop(0, 'rgba(255,255,255,0.55)')
-    grd.addColorStop(0.35, 'rgba(255,255,255,0.32)')
-    grd.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = grd
-    g.beginPath()
-    g.arc(0, 0, 34, 0, Math.PI * 2)
-    g.fill()
-    g.restore()
-  }
-  FLAME_TEX = new THREE.CanvasTexture(c)
-  FLAME_TEX.colorSpace = THREE.SRGBColorSpace
-  return FLAME_TEX
-}
-
-/** Flickering flame of layered billboards; `lit` false shows only glowing embers. */
-function flame(ctx, parent, x, y, z, scale, color = '#ff8a2a', lit = true) {
-  const g = new THREE.Group()
-  g.position.set(x, y, z)
-  g.scale.setScalar(scale)
-  parent.add(g)
-  const layers = [
-    { c: '#ff5a14', k: 1.6, s: [1.2, 2.1], y: 0.75 },
-    { c: '#ff8a2a', k: 1.9, s: [0.95, 1.7], y: 0.65 },
-    { c: '#ffc46a', k: 2.2, s: [0.6, 1.15], y: 0.45 },
-    { c: '#fff2c8', k: 2.4, s: [0.32, 0.6], y: 0.25 },
-  ]
-  const sprites = layers.map((L) => {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTexture(), color: glowColor(L.c, L.k), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
-    sp.scale.set(L.s[0], L.s[1], 1)
-    sp.position.y = L.y
-    sp.userData = L
-    g.add(sp)
-    return sp
-  })
-  const embers = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: glowColor('#ff4a10', 1.2) }))
-  embers.scale.y = 0.3
-  g.add(embers)
-  const f = { group: g, lit, phase: Math.random() * 10, color, world: new THREE.Vector3(), flicker: 1 }
-  f.setLit = (v) => {
-    f.lit = v
-    for (const sp of sprites) sp.visible = v
-  }
-  f.setLit(lit)
-  ctx.updaters.push((t) => {
-    if (!f.lit) {
-      embers.material.color.copy(glowColor('#ff4a10', 0.35 + Math.sin(t * 2 + f.phase) * 0.15))
-      return
-    }
-    embers.material.color.copy(glowColor('#ff6a1a', 1.5))
-    f.flicker = 0.85 + Math.sin(t * 11 + f.phase) * 0.08 + Math.sin(t * 23.7 + f.phase * 2) * 0.05 + Math.sin(t * 5.3) * 0.04
-    sprites.forEach((sp, i) => {
-      const L = sp.userData
-      const k = 1 + Math.sin(t * (8 + i * 3.1) + f.phase + i) * 0.1 + Math.sin(t * 19 + i * 5) * 0.05
-      sp.scale.set(L.s[0] * (2 - k), L.s[1] * k, 1)
-      sp.position.x = Math.sin(t * (6 + i) + f.phase) * 0.04 * (4 - i)
-      sp.material.rotation = Math.sin(t * 3 + i + f.phase) * 0.08
-    })
-  })
-  ctx.flames.push(f)
-  return f
-}
-
 /** Bowl-on-tripod brazier. */
-function brazier(ctx, k, lx, lz, { color = '#ff8a2a', lit = true, scale = 1, y0 = 0, mat } = {}) {
-  const pts = []
-  for (let i = 0; i <= 8; i++) {
-    const t = i / 8
-    pts.push(new THREE.Vector2(0.2 + Math.sin(t * Math.PI * 0.5) * 0.75, t * 0.55))
+function brazier(ctx, k, lx, lz, { lit = true, scale = 1, y0 = 0 } = {}) {
+  // The profile runs under the base, over the rolled lip, and back down inside.
+  const profile = [
+    [0, 0], [0.25, 0], [0.43, 0.035], [0.59, 0.11], [0.73, 0.22],
+    [0.83, 0.35], [0.90, 0.49], [0.95, 0.51], [0.955, 0.57], [0.91, 0.59],
+    [0.86, 0.57], [0.85, 0.49], [0.78, 0.36], [0.67, 0.25], [0.49, 0.13], [0, 0.10],
+  ].map(([radius, height]) => new THREE.Vector2(radius, height))
+  const bowlGeometry = new THREE.LatheGeometry(profile, 32)
+  const colors = new Float32Array(bowlGeometry.attributes.position.count * 3)
+  for (let i = 0; i < colors.length / 3; i++) {
+    const soot = 1 - smooth(9, 13, i % profile.length) * 0.6
+    colors.set([soot, soot, soot], i * 3)
   }
-  const bowl = k.mesh(new THREE.Mesh(new THREE.LatheGeometry(pts, 14), mat ?? ctx.mat.bronze))
+  bowlGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  const bowlMaterial = ctx.bowlMaterial ??= ctx.mat.bronze.clone()
+  bowlMaterial.vertexColors = true
+  bowlMaterial.roughness = 0.7
+  const bowl = k.mesh(new THREE.Mesh(bowlGeometry, bowlMaterial))
   bowl.scale.setScalar(scale)
   bowl.position.set(lx, y0 + 1.05 * scale, lz)
+  const up = new THREE.Vector3(0, 1, 0)
   for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2
-    const leg = k.mesh(new THREE.Mesh(new THREE.CylinderGeometry(0.05 * scale, 0.07 * scale, 1.2 * scale, 6), ctx.mat.bronze))
-    leg.position.set(lx + Math.cos(a) * 0.45 * scale, y0 + 0.55 * scale, lz + Math.sin(a) * 0.45 * scale)
-    leg.rotation.set(Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25)
+    const a = (i / 3) * Math.PI * 2 + 0.35
+    const foot = new THREE.Vector3(lx + Math.cos(a) * 0.68 * scale, y0, lz + Math.sin(a) * 0.68 * scale)
+    const top = new THREE.Vector3(lx + Math.cos(a) * 0.35 * scale, y0 + 1.14 * scale, lz + Math.sin(a) * 0.35 * scale)
+    const axis = top.clone().sub(foot)
+    const leg = k.mesh(new THREE.Mesh(new THREE.CylinderGeometry(0.083 * scale, 0.062 * scale, axis.length(), 10), ctx.mat.bronze))
+    leg.position.copy(foot).lerp(top, 0.5)
+    leg.quaternion.setFromUnitVectors(up, axis.normalize())
   }
   const p = k.W(lx, lz)
   ctx.solids.push({ c: 1, x: p.x, z: p.z, r: 0.75 * scale, y0, y1: y0 + 1.6 * scale })
-  const f = flame(ctx, bowl.parent, lx, y0 + 1.45 * scale, lz, 0.75 * scale, color, lit)
-  return f
+  return flame(ctx, bowl.parent, lx, y0 + 1.37 * scale, lz, 0.75 * scale, lit)
 }
 
 function column(ctx, k, lx, y0, lz, h, { r = 0.45, broken = false, mat } = {}) {
@@ -795,11 +930,11 @@ function buildRoads(ctx, r) {
       for (const side of [-1, 1]) {
         const x = s.dir.x * d + px * side * 3.1
         const z = s.dir.z * d + pz * side * 3.1
-        const y = heightAt(x, z)
+        const y = ctx.terrainHeight(x, z)
         k.cyl(x, y, z, 0.09, 0.12, 2.3, ctx.mat.wood, { seg: 6, solidR: 0.2 })
         const cup = k.mesh(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.12, 0.3, 8), ctx.mat.bronze))
         cup.position.set(x, y + 2.4, z)
-        flame(ctx, g, x, y + 2.5, z, 0.32, '#ff8a2a', true)
+        flame(ctx, g, x, y + 2.58, z, 0.32)
       }
     }
   }
@@ -810,7 +945,7 @@ function buildRoads(ctx, r) {
   const e = new THREE.Euler()
   slabs.forEach((sl, i) => {
     q.setFromEuler(e.set(0, sl.ry, 0))
-    m4.compose(new THREE.Vector3(sl.x, heightAt(sl.x, sl.z) + 0.02, sl.z), q, new THREE.Vector3(sl.s, 1, sl.s))
+    m4.compose(new THREE.Vector3(sl.x, ctx.terrainHeight(sl.x, sl.z) + 0.02, sl.z), q, new THREE.Vector3(sl.s, 1, sl.s))
     mesh.setMatrixAt(i, m4)
   })
   mesh.receiveShadow = true
@@ -982,6 +1117,11 @@ function buildProjects(ctx, s) {
   g.add(sign)
   // murals
   const loader = new THREE.TextureLoader(ctx.manager)
+  const artWidth = 3.1
+  const artHeight = 2.08
+  const artGeometry = new THREE.PlaneGeometry(artWidth, artHeight)
+  const matting = new THREE.MeshBasicMaterial({ color: '#352820' })
+  const labelGeometry = new THREE.PlaneGeometry(artWidth, 0.42)
   const slots = [
     [-4.2, -8.6, 0],
     [0, -8.6, 0],
@@ -994,13 +1134,25 @@ function buildProjects(ctx, s) {
   PROJECTS.forEach((p, i) => {
     const [lx, lz, ry] = slots[i]
     const frame = k.box(lx, Y, lz, 3.5, 2.9, 0.35, ctx.mat.stoneDark, { ry })
-    const img = loader.load(p.image)
+    const backing = new THREE.Mesh(artGeometry, matting)
+    backing.position.set(0, 0.25, 0.186)
+    frame.add(backing)
+
+    // Keep the printed pixels out of the scene lighting so they read like photographs.
+    const pic = new THREE.Mesh(artGeometry, new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.02 }))
+    const img = loader.load(p.image, ({ image }) => {
+      const ratio = image.width / image.height
+      pic.scale.set(Math.min(1, artHeight * ratio / artWidth), Math.min(1, artWidth / (artHeight * ratio)), 1)
+    })
     img.colorSpace = THREE.SRGBColorSpace
-    const pic = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.75), new THREE.MeshStandardMaterial({ map: img, roughness: 0.75, emissive: '#ffffff', emissiveMap: img, emissiveIntensity: 0.18 }))
-    pic.position.set(0, 0.25, 0.18)
+    img.anisotropy = ctx.lowPower ? 4 : 8
+    pic.material.map = img
+    pic.position.set(0, 0.25, 0.198)
     frame.add(pic)
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 0.42), new THREE.MeshStandardMaterial({ map: carved([{ text: p.name, size: 54 }], { w: 512, h: 70, border: false, bg: '#a8957a' }), roughness: 0.9 }))
-    label.position.set(0, -1.08, 0.18)
+
+    const labelTexture = carved([{ text: p.name, size: 54 }], { w: 512, h: 70, border: false, bg: '#d4bd9e', ink: '#2b1b11' })
+    const label = new THREE.Mesh(labelGeometry, new THREE.MeshBasicMaterial({ map: labelTexture }))
+    label.position.set(0, -1.08, 0.186)
     frame.add(label)
     const ox = Math.sin(ry) * 2
     const oz = Math.cos(ry) * 2
@@ -1036,6 +1188,26 @@ function buildHackathons(ctx, s) {
     const rail = k.mesh(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, len), ctx.mat.stoneRed))
     rail.position.set(side * 2.45, top / 2 + 0.3, zTop + (n * RUN) / 2)
     rail.rotation.x = Math.atan2(top, n * RUN)
+    const { width, height, depth } = rail.geometry.parameters
+    const pitchCos = Math.cos(rail.rotation.x)
+    const pitchSin = Math.sin(rail.rotation.x)
+    const halfLength = depth / 2
+    const halfHeight = height / 2
+    const section = [
+      [-halfLength, -halfHeight], [-halfLength, halfHeight], [halfLength, halfHeight], [halfLength, -halfHeight],
+    ].map(([z, y]) =>
+      [z * pitchCos + y * pitchSin, rail.position.y + y * pitchCos - z * pitchSin],
+    )
+    ctx.solids.push({
+      ...k.W(rail.position.x, rail.position.z),
+      hx: width / 2,
+      hz: Math.max(...section.map(([z]) => Math.abs(z))),
+      cs: Math.cos(s.rot),
+      sn: Math.sin(s.rot),
+      y0: Math.min(...section.map(([, y]) => y)),
+      y1: Math.max(...section.map(([, y]) => y)),
+      section,
+    })
   }
   // summit altar with offerings, one per hackathon
   k.box(0, top, -1.2, 3.2, 1, 1.8, ctx.mat.marble)
@@ -1075,7 +1247,7 @@ function buildHackathons(ctx, s) {
         const x = sx * (w / 2 - 0.6)
         const z = sz * (w / 2 - 0.6)
         k.cyl(x, (i + 1) * 2, z, 0.18, 0.22, 0.5, ctx.mat.bronze, { seg: 6 })
-        flame(ctx, g, x, (i + 1) * 2 + 0.55, z, 0.35, '#ff8a2a', true)
+        flame(ctx, g, x, (i + 1) * 2 + 0.55, z, 0.35)
       }
   })
   tablet(ctx, k, 4.2, 18.4, -0.2, [
@@ -1287,7 +1459,7 @@ function buildVegetation(ctx, r) {
       const d = rMin + r() * (rMax - rMin)
       const x = Math.cos(a) * d
       const z = Math.sin(a) * d
-      if (ok(x, z, pad)) out.push({ x, z, y: heightAt(x, z) })
+      if (ok(x, z, pad)) out.push({ x, z, y: ctx.terrainHeight(x, z) })
     }
     return out
   }
@@ -1375,7 +1547,7 @@ function buildVegetation(ctx, r) {
     const x = LAKE.x + Math.cos(a) * d
     const z = LAKE.z + Math.sin(a) * d
     if (i < 10 && flatness(x, z) > 0.3) continue
-    const y = heightAt(x, z)
+    const y = ctx.terrainHeight(x, z)
     const h = 6 + r() * 2.5
     const lean = new THREE.Vector3(Math.cos(a + Math.PI) * 1.4, 0, Math.sin(a + Math.PI) * 1.4)
     const curve = new THREE.QuadraticBezierCurve3(V(x, y - 0.2, z), V(x + lean.x * 0.2, y + h * 0.55, z + lean.z * 0.2), V(x + lean.x, y + h, z + lean.z))
@@ -1407,10 +1579,14 @@ function buildVegetation(ctx, r) {
   const rocks = pick(ctx.lowPower ? 60 : 100, 18, 100, 0)
   rocks.forEach((p) => {
     p.s = 0.35 + r() * r() * 2.4
-    if (p.s > 0.9) ctx.solids.push({ c: 1, x: p.x, z: p.z, r: p.s * 0.85, y0: p.y - 1, y1: p.y + p.s * 0.65 })
   })
   const rockGeo = worldUV(lumpy(new THREE.IcosahedronGeometry(1, 4), 0.16, 1.6, 3), 1.2)
-  inst(rockGeo, ctx.mat.rock, rocks, (p) => ({ p: V(p.x, p.y + p.s * 0.15, p.z), s: V(p.s * 1.3, p.s * 0.75, p.s), rx: r() * 0.4, ry: r() * 6 }))
+  const rockMesh = inst(rockGeo, ctx.mat.rock, rocks, (p) => ({ p: V(p.x, p.y + p.s * 0.15, p.z), s: V(p.s * 1.3, p.s * 0.75, p.s), rx: r() * 0.4, ry: r() * 6 }))
+  rocks.forEach((p, i) => {
+    if (p.s <= 0.9) return
+    rockMesh.getMatrixAt(i, m4)
+    addMeshSolid(ctx, rockGeo, m4)
+  })
 
   // grass: thin tapered blades, dark at the root, sunlit at the tip, swaying in the wind
   const N = ctx.lowPower ? 8000 : 30000
@@ -1423,7 +1599,7 @@ function buildVegetation(ctx, r) {
     if (rr > 92 || roadness(x, z) > 0.05 || rr < PLAZA_R + 1.5) continue
     if (SITES.some((s) => Math.hypot(x - s.x, z - s.z) < SITE_FLAT[s.id] - 0.5)) continue
     if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 1.5) continue
-    const y = heightAt(x, z)
+    const y = ctx.terrainHeight(x, z)
     if (y > 18) continue
     blades.push({ x, y, z })
   }
@@ -1503,7 +1679,7 @@ function buildPalaces(ctx) {
     const x = Math.sin(a) * dist
     const z = -Math.cos(a) * dist
     let y = Infinity
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) y = Math.min(y, heightAt(x + i * 12, z + j * 12))
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) y = Math.min(y, ctx.terrainHeight(x + i * 12, z + j * 12))
     const g = new THREE.Group()
     g.position.set(x, y - 2, z)
     g.rotation.y = Math.atan2(-x, -z)
@@ -1582,14 +1758,14 @@ function buildRuins(ctx, r) {
       const x = cx + (r() - 0.5) * 9
       const z = cz + (r() - 0.5) * 9
       if (flatness(x, z) > 0.3) continue
-      const y = heightAt(x, z) - 0.2
+      const y = ctx.terrainHeight(x, z) - 0.2
       const h = 0.8 + r() * 4.5
       k.cyl(x, y, z, 0.48, 0.52, h, ctx.mat.marble, { seg: 12, solidR: 0.62 })
       if (r() < 0.6) {
         const dr = k.mesh(new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 1.4, 12), ctx.mat.marble))
         const fx = x + (r() - 0.5) * 4
         const fz = z + (r() - 0.5) * 4
-        dr.position.set(fx, heightAt(fx, fz) + 0.35, fz)
+        dr.position.set(fx, ctx.terrainHeight(fx, fz) + 0.35, fz)
         dr.rotation.set(Math.PI / 2, 0, r() * 3)
       }
     }
@@ -1600,7 +1776,7 @@ function buildRuins(ctx, r) {
     const a = THREE.MathUtils.degToRad(92)
     const cx = Math.sin(a) * 80
     const cz = -Math.cos(a) * 80
-    const y = heightAt(cx, cz)
+    const y = ctx.terrainHeight(cx, cz)
     const ry = a
     const wk = kit(ctx, makeGroup(ctx, cx, cz, ry), cx, cz, ry)
     wk.box(0, y - 0.5, 0, 11, 4.4, 1.6, ctx.mat.stoneDark)
@@ -1618,9 +1794,10 @@ function buildRuins(ctx, r) {
     const a = THREE.MathUtils.degToRad(150)
     const cx = Math.sin(a) * 79
     const cz = -Math.cos(a) * 79
-    const y = heightAt(cx, cz)
+    const y = ctx.terrainHeight(cx, cz)
     const face = Math.atan2(-cx, -cz)
-    const hg = makeGroup(ctx, cx, y - 2.6, face)
+    const hg = makeGroup(ctx, cx, cz, face)
+    hg.position.y = y - 2.6
     const hk = kit(ctx, hg, cx, cz, face)
     const head = hk.mesh(new THREE.Mesh(new THREE.SphereGeometry(3.2, 16, 12), ctx.mat.stone))
     head.scale.set(0.95, 1.2, 1)
@@ -1639,16 +1816,18 @@ function buildRuins(ctx, r) {
     const crown = hk.mesh(new THREE.Mesh(new THREE.CylinderGeometry(2.7, 3.0, 1.3, 12, 1, true), ctx.mat.gold))
     crown.position.set(-0.4, 5.9, 0)
     crown.rotation.z = 0.25
-    ctx.solids.push({ c: 1, x: cx, z: cz, r: 3.1, y0: y - 2, y1: y + 3.7 })
+    head.updateWorldMatrix(true, false)
+    addMeshSolid(ctx, head.geometry, head.matrixWorld)
     // a boulder beside it to hop up from
     const bx = cx + Math.sin(face + Math.PI / 2) * 4.3
     const bz = cz + Math.cos(face + Math.PI / 2) * 4.3
-    const by = heightAt(bx, bz)
+    const by = ctx.terrainHeight(bx, bz)
     const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 0), ctx.mat.rock)
     b.position.set(bx, by + 0.2, bz)
     b.castShadow = b.receiveShadow = true
     ctx.scene.add(b)
-    ctx.solids.push({ c: 1, x: bx, z: bz, r: 1.35, y0: by - 2, y1: by + 1.6 })
+    b.updateMatrixWorld()
+    addMeshSolid(ctx, b.geometry, b.matrixWorld)
     ctx.relicSpots.push({ x: cx, z: cz, y: y + 3.7 + 1.1 })
   }
 }
@@ -1704,7 +1883,7 @@ function buildRelics(ctx) {
     [24, 18],
     [-74, 40],
   ]
-  for (const [x, z] of extra) spots.push({ x, z, y: heightAt(x, z) + 1.2 })
+  for (const [x, z] of extra) spots.push({ x, z, y: ctx.terrainHeight(x, z) + 1.2 })
   const disc = new THREE.CylinderGeometry(0.42, 0.42, 0.08, 40)
   disc.rotateX(Math.PI / 2)
   const rays = new THREE.TorusGeometry(0.58, 0.05, 4, 12)
@@ -1749,6 +1928,6 @@ export function buildWorld(ctx) {
   buildBirds(ctx, r)
   buildPalaces(ctx)
   buildRelics(ctx)
-  ctx.collider = makeCollider(ctx.solids)
+  ctx.collider = makeCollider(ctx.solids, ctx.terrainHeight)
   ctx.sites = SITES
 }

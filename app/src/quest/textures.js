@@ -315,26 +315,6 @@ export function leafCard({ seed = 51, hue = 0.24, sat = 0.45, light = 0.3, N = 2
   return t
 }
 
-/** Tileable water normal map built from integer-frequency waves. */
-export function waterNormals(N = 256) {
-  const h = new Float32Array(N * N)
-  const r = rng(77)
-  const waves = Array.from({ length: 14 }, () => ({
-    kx: Math.round((r() - 0.5) * 18),
-    ky: Math.round((r() - 0.5) * 18),
-    a: 0.3 + r(),
-    p: r() * 6.28,
-  }))
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      let v = 0
-      for (const w of waves) v += Math.sin(((w.kx * x + w.ky * y) / N) * Math.PI * 2 + w.p) * w.a / (1 + Math.hypot(w.kx, w.ky) * 0.15)
-      h[y * N + x] = v * 0.08
-    }
-  const t = toTex(normalCanvas(h, N, 40), { srgb: false })
-  return t
-}
-
 /**
  * Rewrites a geometry's UVs from its vertex positions (box-projected by the dominant
  * normal axis) so a texture tiles at `scale` metres regardless of the mesh's size.
