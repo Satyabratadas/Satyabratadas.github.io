@@ -134,11 +134,8 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
             })}
           </div>
 
-          <a href="/world/" className="nav-game-pill" title="Switch to the interactive 3D game mode">
-            <Gamepad2 size={16} aria-hidden="true" /> Game mode
-          </a>
           <a href="/quest/" className="nav-game-pill nav-quest-pill" title="Explore the portfolio on foot: an ancient valley of temples">
-            <Landmark size={16} aria-hidden="true" /> Quest
+            <Landmark size={16} aria-hidden="true" /> Play Quest
           </a>
 
           <a
@@ -164,8 +161,8 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
           </a>
         </div>
 
-        <a href="/world/" className="nav-game-pill nav-game-pill--mobile" title="Switch to game mode">
-          <Gamepad2 size={16} aria-hidden="true" /> Game
+        <a href="/quest/" className="nav-game-pill nav-game-pill--mobile nav-quest-pill" title="Play the ancient quest">
+          <Landmark size={16} aria-hidden="true" /> Quest
         </a>
         {/* Mobile menu toggle */}
         <button
@@ -250,11 +247,11 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
               </span>
             </a>
           ))}
-          <a href="/world/" className="nav-game-pill nav-game-pill--menu">
-            <Gamepad2 size={17} aria-hidden="true" /> Switch to game mode
-          </a>
           <a href="/quest/" className="nav-game-pill nav-game-pill--menu nav-quest-pill">
             <Landmark size={17} aria-hidden="true" /> Play the ancient quest
+          </a>
+          <a href="/world/" className="nav-world-link">
+            <Gamepad2 size={15} aria-hidden="true" /> Or drive the 3D rover world
           </a>
           <a
             href="#contact"
