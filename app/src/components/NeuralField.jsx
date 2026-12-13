@@ -81,6 +81,8 @@ export default function NeuralField() {
       canvas.style.height = `${H}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       seed();
+      // pulses point at node indices; the old field is gone, so drop them
+      pulses.length = 0;
     }
 
     function pickSection(now) {
@@ -254,6 +256,10 @@ export default function NeuralField() {
           const p = pulses[k];
           const a = nodes[p.a];
           const b = nodes[p.b];
+          if (!a || !b) {
+            pulses.splice(k, 1);
+            continue;
+          }
           p.t += 0.022;
           const x = a.px + (b.px - a.px) * p.t;
           const y = a.py + (b.py - a.py) * p.t;

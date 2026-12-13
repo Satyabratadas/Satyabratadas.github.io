@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/jpeg" href="/profile_pic.jpeg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#1a120b" />
+    <meta name="description" content="Satyabrata Das: explore my portfolio as an ancient valley of temples, on foot. Computer Vision &amp; ML Engineer." />
+    <title>Satyabrata Das — The Chronicle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  </head>
+  <body class="quest">
+    <canvas id="scene" tabindex="0" aria-label="Interactive 3D portfolio: an ancient valley"></canvas>
+    <div id="vignette" aria-hidden="true"></div>
+
+    <!-- intro -->
+    <section id="q-intro">
+      <div class="intro-load"><i id="intro-bar"></i></div>
+      <div class="q-hero">
+        <p class="q-eyebrow">An interactive portfolio · Ancient Quest <span>beta</span></p>
+        <h1>The Chronicle<small>of Satyabrata Das</small></h1>
+        <p class="q-role">Computer Vision &amp; ML Engineer</p>
+        <p class="q-copy">
+          Walk a sunlit valley of ancient temples. Each one keeps a chapter of my story: origins, career, works, trials, skills and a signal tower.
+          Read the stones, <b>light the six sacred flames</b> and find the <b>twelve sun relics</b> hidden across the land.
+        </p>
+        <div class="q-actions">
+          <button id="intro-start" disabled>Begin the journey <span>↵</span></button>
+          <a href="/world/" class="ghost">Ride the rover instead</a>
+          <a href="/" class="ghost">Classic portfolio</a>
+        </div>
+        <p id="intro-status">Unearthing the valley…</p>
+      </div>
+      <aside class="q-controls">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>walk</span></div>
+        <div><kbd>Shift</kbd><span>run</span></div>
+        <div><kbd>Space</kbd><span>jump</span></div>
+        <div><kbd>E</kbd><span>read / use</span></div>
+        <div><kbd>Mouse</kbd><span>look (click to capture)</span></div>
+        <div><kbd>Scroll</kbd><span>zoom</span></div>
+      </aside>
+    </section>
+
+    <!-- cinematic -->
+    <div id="letterbox" aria-hidden="true"><i></i><i></i></div>
+    <div id="cine-caps" aria-live="polite"></div>
+
+    <!-- HUD -->
+    <div id="hud">
+      <header class="q-top">
+        <a href="/" class="q-id" title="Satyabrata Das: classic portfolio">
+          <b>Satyabrata Das</b>
+          <span>The Chronicle · ancient quest</span>
+        </a>
+        <div id="compass" aria-hidden="true">
+          <div id="compass-strip"></div>
+          <i class="c-needle"></i>
+        </div>
+        <div class="toolbar">
+          <button id="btn-sound" class="tb icon-only" title="Mute sound"></button>
+          <button id="btn-help" class="tb icon-only" title="How to play (H)" data-icon="help"></button>
+          <a href="/world/" class="tb tb-rover" title="Switch to the rover world"><span>Rover</span></a>
+          <a href="/" class="tb tb-primary" title="Switch to the classic portfolio" data-icon="classic"><span>Classic</span></a>
+        </div>
+      </header>
+
+      <aside id="quest-log" aria-label="Quest log">
+        <button id="quest-toggle" class="q-head" aria-label="Toggle quest log">
+          <span>Quest</span>
+          <b>Light the Six Flames</b>
+          <em id="flame-count">0/6</em>
+        </button>
+        <ol id="quest-list"></ol>
+        <p class="q-tip">Click a temple to travel there</p>
+        <button id="btn-stats" class="q-stats" data-icon="live"><span>Live coding stats</span></button>
+      </aside>
+
+      <p id="relics"><i></i>Sun relics <b id="relic-count">0/12</b></p>
+      <p id="lock-hint" aria-hidden="true"></p>
+
+      <div id="dialog" role="status">
+        <b id="dlg-who">The Oracle</b>
+        <p id="dlg-text"></p>
+        <span class="dlg-next">click or <kbd>E</kbd> ▸</span>
+      </div>
+
+      <button id="prompt"></button>
+
+      <div id="joy"><div id="joy-knob"></div></div>
+      <div class="touch-btns">
+        <button id="t-act" aria-label="Use">Use</button>
+        <button id="t-jump" aria-label="Jump">Jump</button>
+      </div>
+    </div>
+
+    <!-- help -->
+    <div id="help" aria-hidden="true">
+      <div class="help-card" role="dialog" aria-labelledby="help-title">
+        <h2 id="help-title">How to explore</h2>
+        <ol>
+          <li data-icon="keys"><b>Walk the valley</b><span class="desk">W A S D to walk · Shift to run · Space to jump · click the scene, then move the mouse to look around (Esc frees the cursor)</span><span class="touch">Left joystick to walk, drag anywhere else to look around</span></li>
+          <li data-icon="pointer"><b>Read the temples</b><span>Walk up to a tablet, stele, mural or rune and press <kbd>E</kbd> to read that part of the portfolio.</span></li>
+          <li data-icon="spark"><b>Light the six flames</b><span>Each temple you read wakes its sacred flame. Light all six to finish the chronicle.</span></li>
+          <li data-icon="about"><b>Explore everywhere</b><span>Climb the ziggurat and the tower, wade into the lake and search the ruins for 12 sun relics.</span></li>
+        </ol>
+        <div class="help-actions">
+          <button id="help-ok">Begin exploring</button>
+          <a href="/" class="help-classic">Prefer a normal page? Open the classic site</a>
+        </div>
+      </div>
+    </div>
+
+    <aside id="panel" aria-hidden="true">
+      <header>
+        <div>
+          <p id="panel-eyebrow"></p>
+          <h2 id="panel-title"></h2>
+        </div>
+        <button id="panel-close" aria-label="Close panel">✕</button>
+      </header>
+      <div id="panel-body"></div>
+    </aside>
+
+    <div id="toast" role="status"></div>
+    <div id="fade" aria-hidden="true"></div>
+
+    <script type="module" src="/src/quest/main.js"></script>
+  </body>
+</html>

@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         world: resolve(import.meta.dirname, 'world/index.html'),
+        quest: resolve(import.meta.dirname, 'quest/index.html'),
       },
     },
   },
