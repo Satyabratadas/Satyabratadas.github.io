@@ -786,7 +786,7 @@ function App() {
             {/* Dynamic Proximity Font-Weight Headline */}
             <h1 className="sagar-hero-headline">
               Hi, I&apos;m <span className="font-signature">Satyabrata Das</span>.{' '}
-              <ProximityText text="I won Gator Hack V by training a model with my voice." accentWord="voice" />
+              <ProximityText text="I take ML research from the lab to real users." accentWord="users" />
             </h1>
 
             <p className="sagar-hero-subtitle">
