@@ -852,12 +852,8 @@ function App() {
                 <span>Explore Projects</span>
                 <ArrowDownRight size={18} />
               </a>
-              <a className="sagar-btn-outline world-entry-btn" href="/world/" title="Explore this portfolio as a drivable 3D world">
-                <span>Enter 3D World</span>
-                <Gamepad2 size={16} aria-hidden="true" />
-              </a>
               <a className="sagar-btn-outline quest-entry-btn" href="/quest/" title="Explore this portfolio on foot, as an ancient valley of temples">
-                <span>Ancient Quest</span>
+                <span>Play the Ancient Quest</span>
                 <Landmark size={16} aria-hidden="true" />
               </a>
               <a
@@ -882,6 +878,10 @@ function App() {
                 <ExternalLink size={16} />
               </a>
             </div>
+            <a className="world-entry-link" href="/world/" title="Explore this portfolio as a drivable 3D world">
+              <Gamepad2 size={14} aria-hidden="true" />
+              <span>Or take the rover through the 3D world</span>
+            </a>
 
             <div className="sagar-social-row">
               <a

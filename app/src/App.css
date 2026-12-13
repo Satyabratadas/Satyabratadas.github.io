@@ -4448,14 +4448,33 @@ main {
 }
 
 
-/* Entry button to the 3D world (/world/) */
-.world-entry-btn {
-  border-color: rgba(167, 139, 250, 0.6) !important;
-  background: linear-gradient(90deg, rgba(34, 211, 238, 0.12), rgba(167, 139, 250, 0.16)) !important;
-  box-shadow: 0 0 22px rgba(167, 139, 250, 0.25);
+/* Secondary entry to the drivable 3D world (/world/) */
+.world-entry-link,
+.nav-world-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #94a3b8;
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
 }
-.world-entry-btn:hover {
-  box-shadow: 0 0 34px rgba(167, 139, 250, 0.45);
+.world-entry-link {
+  margin: -16px 0 26px;
+}
+.nav-world-link {
+  justify-content: center;
+  margin-top: 10px;
+  padding: 6px;
+}
+.world-entry-link:hover,
+.nav-world-link:hover {
+  color: #c4b5fd;
+}
+.world-entry-link span {
+  text-decoration: underline;
+  text-decoration-color: rgba(148, 163, 184, 0.4);
+  text-underline-offset: 3px;
 }
 
 /* Entry points to the on-foot ancient quest (/quest/) */
