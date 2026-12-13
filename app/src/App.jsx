@@ -17,13 +17,10 @@ import EducationSection from './components/EducationSection'
 import {
   ArrowDownRight,
   FileText,
-  Download,
   Briefcase,
   GraduationCap,
   Trophy,
   Cpu,
-  Terminal,
-  ExternalLink,
   Gamepad2,
   Landmark,
 } from 'lucide-react'
@@ -783,30 +780,6 @@ function App() {
         <main>
           {/* Sagar Gupta Centered Hero Section */}
           <section id="home" className="sagar-hero-section" ref={heroRef}>
-            {/* Top Terminal Icon Box */}
-            <div
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 14,
-                background: 'rgba(56, 189, 248, 0.08)',
-                border: '1px solid rgba(56, 189, 248, 0.22)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#38bdf8',
-                marginBottom: '16px',
-                boxShadow: '0 8px 24px rgba(56, 189, 248, 0.12)',
-              }}
-            >
-              <Terminal size={24} />
-            </div>
-
-            <div className="sagar-status-pill">
-              <span className="sagar-pulse-dot" />
-              <span>Available for Machine Learning &amp; Systems roles</span>
-            </div>
-
             {/* Cycling Hero Tagline with word-by-word reveal */}
             <HeroTagline />
 
@@ -817,7 +790,8 @@ function App() {
             </h1>
 
             <p className="sagar-hero-subtitle">
-              Computer Vision &amp; Machine Learning Engineer building vision models, multimodal pipelines, and high-throughput microservices that hold up outside the notebook — in real time, on real users, in messy real-world conditions.
+              Computer Vision &amp; Machine Learning Engineer building vision models, multimodal pipelines, and high-throughput microservices that hold up outside the notebook: in real time, on real users, in messy real-world conditions.
+              <span className="sagar-hero-availability">Open to Machine Learning &amp; Systems roles.</span>
             </p>
 
             <div className="sagar-hero-creds-strip">
@@ -862,20 +836,8 @@ function App() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <span>Read CV</span>
+                <span>Resume</span>
                 <FileText size={16} />
-              </a>
-              <a
-                className="sagar-btn-outline"
-                href="/Satyabrata_Software_engineer_resume.pdf"
-                download="Satyabrata_Das_Resume.pdf"
-              >
-                <span>Download CV</span>
-                <Download size={16} />
-              </a>
-              <a className="sagar-btn-outline" href="#contact">
-                <span>Contact</span>
-                <ExternalLink size={16} />
               </a>
             </div>
             <a className="world-entry-link" href="/world/" title="Explore this portfolio as a drivable 3D world">
@@ -1060,12 +1022,12 @@ function App() {
                 <div className="about-content" style={{ padding: 0 }}>
                   <div className="about-lead-quote">
                     <p className="about-lead-text">
-                      Computer Vision &amp; Machine Learning Engineer building AI systems that hold up outside the notebook — in real time, on real users, in messy real-world conditions.
+                      Computer Vision &amp; Machine Learning Engineer building AI systems that hold up outside the notebook: in real time, on real users, in messy real-world conditions.
                     </p>
                   </div>
 
                   <p>
-                    I&apos;m completing my M.S. in AI Systems at the University of Florida, where I&apos;m a Graduate Research Assistant in the TEA Lab researching uncertainty quantification for 3D reconstruction — guaranteed camera-pose bounds for safe autonomy. I&apos;m also a Software Engineer (Machine Learning) at Evy, where I owned the first production release of a real-time AI interview monitoring platform. My work there covers MediaPipe Iris-based iris and pupil tracking, gaze estimation, blink detection, and behavioral anomaly detection — running in real time across varied lighting conditions, webcam hardware, and user environments.
+                    I&apos;m completing my M.S. in AI Systems at the University of Florida, where I&apos;m a Graduate Research Assistant in the TEA Lab researching uncertainty quantification for 3D reconstruction, with guaranteed camera-pose bounds for safe autonomy. I&apos;m also a Software Engineer (Machine Learning) at Evy, where I owned the first production release of a real-time AI interview monitoring platform. My work there covers MediaPipe Iris-based iris and pupil tracking, gaze estimation, blink detection, and behavioral anomaly detection, all running in real time across varied lighting conditions, webcam hardware, and user environments.
                   </p>
                   <p>
                     Before moving into AI, I spent 2+ years as a Software Engineer at ARC Document Solutions. There I engineered a real-time WebSocket sync layer for a product with 20,000+ monthly active users, reduced collaboration latency by 25%, integrated five payment gateways to cut failed transactions by 15%, and shipped iOS features that lifted order conversion by 10%. Earlier, I built Python and SSIS ETL pipelines processing 10M+ records per day at 99%+ accuracy, eliminating 20 hours of manual operations per week.
