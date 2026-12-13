@@ -786,7 +786,7 @@ function App() {
             {/* Dynamic Proximity Font-Weight Headline */}
             <h1 className="sagar-hero-headline">
               Hi, I&apos;m <span className="font-signature">Satyabrata Das</span>.{' '}
-              <ProximityText text="I build real-time AI platforms that scale." accentWord="real-time" />
+              <ProximityText text="I won Gator Hack V by training a model with my voice." accentWord="voice" />
             </h1>
 
             <p className="sagar-hero-subtitle">
@@ -818,7 +818,7 @@ function App() {
               title="View recent hackathon wins"
             >
               <span className="sagar-latest-badge">LATEST</span>
-              <span>🏆 1st Place at Gator Hack V (Albie, 82% voice accuracy) &amp; Solana Track Winner at Gator Quant Hacks 2026 (Backfill) ↗</span>
+              <span>🏆 1st Place at Gator Hack V (Albie: 60.6% → 82% model accuracy by voice) &amp; Solana Track Winner at Gator Quant Hacks 2026 (Backfill) ↗</span>
             </a>
 
             <div className="sagar-hero-actions">
