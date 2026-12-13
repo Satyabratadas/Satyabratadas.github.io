@@ -4448,6 +4448,13 @@ main {
 }
 
 
+.sagar-hero-availability {
+  display: block;
+  margin-top: 10px;
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
 /* Secondary entry to the drivable 3D world (/world/) */
 .world-entry-link,
 .nav-world-link {

@@ -329,8 +329,7 @@ body.quest.is-touch #prompt { bottom: 40px; }
   #quest-log:not(.expanded) .q-tip { display: none; }
   #dialog { bottom: 150px; }
   body.quest .tb span { display: none; }
-  body.quest .tb.tb-rover span, body.quest .tb-primary span { display: inline; }
-  body.quest .tb.tb-rover { width: auto; padding: 0 10px; }
+  body.quest .tb-primary span { display: inline; }
 }
 
 /* mouse-capture hint */
