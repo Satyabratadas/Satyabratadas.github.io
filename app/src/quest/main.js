@@ -7,8 +7,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'
-import { buildWorld, SITES, SUN_DIR, WATER_Y, heightAt } from './world.js'
-import { buildHero, animateHero, playOnce } from './hero.js'
+import { buildWorld, SITES, SUN_DIR, WATER_Y, HERO_H, HERO_RADIUS, overPond } from './world.js'
+import { buildHero, animateHero, animateMantle, playOnce } from './hero.js'
 import { QuestSound } from './audio.js'
 import { renderPanel } from '../world/panels.js'
 import { bindStatsPanel } from '../world/live.js'
@@ -72,16 +72,25 @@ class Toggle extends Pass {
   }
 }
 const fxObjects = []
-const setFx = (v) => fxObjects.forEach((o) => o && (o.visible = v))
+const visibleFx = []
 let gtao = null
 if (!lowPower) {
   gtao = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight)
   gtao.updateGtaoMaterial({ radius: 1.4, distanceExponent: 1.6, thickness: 1.5, scale: 1.1, samples: 12 })
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 })
   gtao.blendIntensity = 0.85
-  composer.addPass(new Toggle(() => setFx(false)))
+  composer.addPass(new Toggle(() => {
+    for (const object of fxObjects) {
+      if (!object?.visible) continue
+      object.visible = false
+      visibleFx.push(object)
+    }
+  }))
   composer.addPass(gtao)
-  composer.addPass(new Toggle(() => setFx(true)))
+  composer.addPass(new Toggle(() => {
+    for (const object of visibleFx) object.visible = true
+    visibleFx.length = 0
+  }))
 }
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.5, 5)
 composer.addPass(bloom)
@@ -123,15 +132,19 @@ const P = {
   facing: SPAWN.facing,
   grounded: true,
   air: 0,
+  jumped: false,
+  mantle: null,
   coyote: 0,
   jumpBuf: 0,
   visY: 0.2,
   wading: false,
+  swimming: false,
 }
 const cam = { yaw: 0, pitch: 0.24, dist: 5.6, wantDist: 5.6, curDist: 5.6, dragging: false }
 let state = 'loading' // loading | intro | cine | play
 let panelOpen = false
 let helpOpen = false
+let welcomePending = false
 let elapsed = 0
 
 /* ================================================================ particles */
@@ -252,7 +265,7 @@ window.addEventListener('keydown', (e) => {
   if (panelOpen) return
   keys.add(e.code)
   if (e.code === 'KeyE' || e.code === 'Enter') useKey()
-  if (e.code === 'Space') P.jumpBuf = 0.15
+  if (e.code === 'Space' && !e.repeat) P.jumpBuf = 0.15
   if (e.code === 'KeyH') openHelp()
   if (e.code === 'KeyR') respawn()
 })
@@ -492,6 +505,10 @@ function closeHelp() {
   helpEl.setAttribute('aria-hidden', 'true')
   localStorage.setItem('sd_quest_help', '1')
   canvas.focus({ preventScroll: true })
+  if (welcomePending) {
+    welcomePending = false
+    welcome()
+  }
 }
 $('#help-ok').addEventListener('click', closeHelp)
 $('#btn-help').addEventListener('click', openHelp)
@@ -528,11 +545,14 @@ function showLine() {
   const l = dlg.lines[dlg.i]
   dlg.shown = 0
   dlg.hold = 0
+  dlg.blip = 0
   dlgWho.textContent = l.who ?? 'The Oracle'
   dlgText.textContent = ''
   dlgEl.style.setProperty('--zc', l.color ?? '#7ff3ff')
+  sound.speak(l.voice)
 }
 function advanceDialog() {
+  if (!dlg.active) return
   const l = dlg.lines[dlg.i]
   if (dlg.shown < l.text.length) {
     dlg.shown = l.text.length
@@ -545,6 +565,7 @@ function advanceDialog() {
 }
 function closeDialog() {
   dlg.active = false
+  sound.stopVoice()
   dlgEl.classList.remove('show')
   const cb = dlg.onDone
   dlg.onDone = null
@@ -559,13 +580,13 @@ function updateDialog(dt) {
     const raw = l.text.slice(0, Math.floor(dlg.shown)).replace(/<[^>]*$/, '')
     dlgText.innerHTML = raw
     dlg.blip += dt
-    if (dlg.blip > 0.07) {
+    if (!l.voice && dlg.blip > 0.07) {
       dlg.blip = 0
       sound.play('talk')
     }
   } else {
     dlg.hold += dt
-    if (dlg.hold > 2.2 + l.text.length * 0.035) advanceDialog()
+    if (!sound.speaking && dlg.hold > 2.2 + l.text.length * 0.035) advanceDialog()
   }
 }
 dlgEl.addEventListener('click', advanceDialog)
@@ -584,7 +605,7 @@ function lightFlame(id) {
   for (const f of [ctx.templeFlames[id], ctx.plazaFlames[id]]) {
     f.setLit(true)
     f.group.getWorldPosition(f.world)
-    burst(f.world, site.color, 50, 7, 0.14, 3, 1.6)
+    for (let i = 0; i < 12; i++) emitFireSpark(f, 1.65)
   }
   sound.play('flame')
   questList.querySelector(`[data-zone="${id}"]`)?.classList.add('lit')
@@ -604,9 +625,9 @@ function finale() {
   setTimeout(
     () =>
       say([
-        { text: 'All six flames burn as one. The obelisk wakes, and the valley remembers.' },
-        { text: 'You have read the whole chronicle of <b>Satyabrata Das</b>. His story is still being written.' },
-        { text: 'Perhaps you are part of the next chapter. The <b>Signal Tower</b> will carry your message to him.' },
+        { voice: 'finale-1', text: 'All six flames burn as one. The obelisk wakes, and the valley remembers.' },
+        { voice: 'finale-2', text: 'You have read the whole chronicle of <b>Satyabrata Das</b>. His story is still being written.' },
+        { voice: 'finale-3', text: 'Perhaps you are part of the next chapter. The <b>Signal Tower</b> will carry your message to him.' },
       ]),
     1200,
   )
@@ -622,12 +643,12 @@ toastEl.addEventListener('click', (e) => {
 function oracleHint() {
   const next = SITES.find((s) => !lit.has(s.id))
   if (!next) {
-    say([{ text: 'The chronicle is complete, traveler. Yet the valley holds more: have you found every sun relic?' }])
+    say([{ voice: 'complete-hint', text: 'The chronicle is complete, traveler. Yet the valley holds more: have you found every sun relic?' }])
     return
   }
   say([
-    { text: `${lit.size} of 6 flames burn. Seek the <b style="color:${next.color}">${TEMPLE[next.id].name}</b> next. Its marker glows on your compass.` },
-    { text: 'Or open the quest log and choose any temple. The old roads will carry you there in a breath.' },
+    { voice: [`flames-${lit.size}`, `hint-${next.id}`], text: `${lit.size} of 6 flames burn. Seek the <b style="color:${next.color}">${TEMPLE[next.id].name}</b> next. Its marker glows on your compass.` },
+    { voice: 'travel-hint', text: 'Or open the quest log and choose any temple. The old roads will carry you there in a breath.' },
   ])
 }
 
@@ -658,7 +679,7 @@ function findInteract() {
   }
 }
 function interact() {
-  if (state !== 'play' || panelOpen || !nearI) return false
+  if (state !== 'play' || panelOpen || P.mantle || !nearI) return false
   playOnce(hero, 'Interact')
   if (nearI.kind === 'zone') openPanel(nearI.zone, nearI.focus)
   else if (nearI.kind === 'oracle') oracleHint()
@@ -688,7 +709,7 @@ function narrate() {
     const l = ctx.landmarks[s.id]
     if (Math.hypot(P.pos.x - l.x, P.pos.z - l.z) < 26) {
       narrated.add(s.id)
-      say([{ text: TEMPLE[s.id].lore, color: s.color }])
+      say([{ voice: `site-${s.id}`, text: TEMPLE[s.id].lore, color: s.color }])
       break
     }
   }
@@ -702,6 +723,14 @@ function placeHero(x, z, facing) {
   P.visY = P.pos.y
   P.vel.set(0, 0, 0)
   P.vy = 0
+  P.coyote = 0
+  P.jumpBuf = 0
+  P.air = 0
+  P.jumped = false
+  P.mantle = null
+  P.grounded = true
+  P.wading = false
+  P.swimming = false
   P.facing = facing
   cam.yaw = facing + Math.PI
   cam.pitch = 0.24
@@ -722,7 +751,7 @@ function travelTo(id, thenOpen = false) {
     fade.classList.remove('on')
     burst(P.pos.clone().setY(P.pos.y + 0.6), s.color, 30, 5)
     if (thenOpen) setTimeout(() => openPanel(id), 500)
-    else say([{ text: TEMPLE[id].lore, color: s.color }])
+    else say([{ voice: `site-${id}`, text: TEMPLE[id].lore, color: s.color }])
   }, 420)
 }
 
@@ -736,10 +765,55 @@ function respawn() {
 
 const G = 28
 const JUMP_V = 9.6
+const WALK_SPEED = 1.45
+const SWIM_SPEED = 2.25
+const FLOAT_Y = WATER_Y - 1.04
 const _wish = new THREE.Vector3()
 const _tgt = new THREE.Vector3()
 
+function startMantle(ledge) {
+  const { edge, nx, nz, hangX, hangZ } = ledge
+  const hang = new THREE.Vector3(hangX, edge.y - 1.34, hangZ)
+  hang.y = Math.max(hang.y, ctx.collider.ground(hang.x, hang.z, P.pos.y))
+  const facing = Math.atan2(-nx, -nz)
+  const turn = facing - P.facing
+  P.mantle = { ...ledge, hang, start: P.pos.clone(), startFacing: P.facing, turn: Math.atan2(Math.sin(turn), Math.cos(turn)), time: 0 }
+  P.vel.set(0, 0, 0)
+  P.vy = 0
+  P.coyote = 0
+  P.jumpBuf = 0
+  P.air = 0
+  P.jumped = false
+  P.grounded = false
+  P.wading = false
+}
+
+function updateMantle(dt) {
+  const m = P.mantle
+  m.time += dt
+  const progress = Math.min(1, m.time / 1.03)
+  const reach = THREE.MathUtils.smoothstep(progress, 0, 0.20)
+  const pull = THREE.MathUtils.smoothstep(progress, 0.29, 0.79)
+  const finish = THREE.MathUtils.smoothstep(progress, 0.67, 0.98)
+  P.pos.copy(m.start).lerp(m.hang, reach)
+  P.pos.y += (m.top.y + 0.09 - m.hang.y) * pull - 0.09 * THREE.MathUtils.smoothstep(progress, 0.82, 1)
+  P.pos.x = THREE.MathUtils.lerp(P.pos.x, m.top.x, finish)
+  P.pos.z = THREE.MathUtils.lerp(P.pos.z, m.top.z, finish)
+  P.facing = m.startFacing + m.turn * reach
+  P.visY = P.pos.y
+  hero.root.position.copy(P.pos)
+  hero.root.rotation.y = P.facing
+  hero.blob.material.opacity = 0
+  animateMantle(hero, m, progress, dt)
+  if (progress >= 1) {
+    P.mantle = null
+    P.grounded = true
+    sound.play('step', 0.6)
+  }
+}
+
 function updateHero(dt) {
+  if (P.mantle) return updateMantle(dt)
   const playing = state === 'play' && !panelOpen && !helpOpen
   let ix = 0
   let iz = 0
@@ -760,11 +834,20 @@ function updateHero(dt) {
   const fx = -Math.sin(cam.yaw)
   const fz = -Math.cos(cam.yaw)
   _wish.set(fx * iz + Math.cos(cam.yaw) * ix, 0, fz * iz - Math.sin(cam.yaw) * ix)
-  const sprint = down('ShiftLeft', 'ShiftRight') || (joy.active && Math.hypot(joy.x, joy.y) > 0.92)
-  P.wading = P.pos.y < WATER_Y - 0.3
-  const max = (sprint ? 8.4 : 4.4) * (P.wading ? 0.5 : 1)
+  const reaching = (P.grounded && P.jumpBuf > 0) || (P.jumped && P.vy > -5)
+  if (playing && reaching && !P.swimming && len > 0.2) {
+    const ledge = ctx.collider.ledge(P.pos, _wish.x / len, _wish.z / len)
+    if (ledge) {
+      startMantle(ledge)
+      return updateMantle(dt)
+    }
+  }
+  const stickRun = joy.active ? THREE.MathUtils.smoothstep(len, 0.8, 1) : 0
+  const run = down('ShiftLeft', 'ShiftRight') ? 1 : stickRun
+  const landSpeed = THREE.MathUtils.lerp(WALK_SPEED, 8.4, run)
+  const max = P.swimming ? SWIM_SPEED : P.wading ? 1.1 : landSpeed
   _tgt.copy(_wish).multiplyScalar(max)
-  const accel = P.grounded ? (len > 0 ? 11 : 14) : 2.5
+  const accel = P.swimming ? 6 : P.grounded ? (len > 0 ? 11 : 14) : 2.5
   P.vel.lerp(_tgt, 1 - Math.exp(-accel * dt))
   if (len > 0.1) {
     const want = Math.atan2(_wish.x, _wish.z)
@@ -778,23 +861,39 @@ function updateHero(dt) {
   const oz = P.pos.z
   P.pos.x += P.vel.x * dt
   P.pos.z += P.vel.z * dt
-  const hNew = heightAt(P.pos.x, P.pos.z)
+  const hNew = ctx.terrainHeight(P.pos.x, P.pos.z)
   const moved = Math.hypot(P.pos.x - ox, P.pos.z - oz)
-  if (hNew > P.pos.y + 0.25 && hNew - heightAt(ox, oz) > moved * 1.15) {
+  if (hNew > P.pos.y + 0.25 && hNew - ctx.terrainHeight(ox, oz) > moved * 1.15) {
     P.pos.x = ox
     P.pos.z = oz
     P.vel.multiplyScalar(0.3)
   }
   const r = Math.hypot(P.pos.x, P.pos.z)
-  if (r > 112) P.pos.multiplyScalar(112 / r).setY(P.pos.y)
-  ctx.collider.resolve(P.pos, 0.42, P.pos.y)
+  if (r > 112) {
+    P.pos.x *= 112 / r
+    P.pos.z *= 112 / r
+  }
+  ctx.collider.resolve(P.pos, HERO_RADIUS, P.pos.y)
 
-  // vertical
+  // The bank and island use the regular ground collider. Float across deeper water.
+  const g = ctx.collider.ground(P.pos.x, P.pos.z, P.pos.y)
+  const inPond = overPond(P.pos.x, P.pos.z)
+  const wasSwimming = P.swimming
+  const depth = inPond ? WATER_Y - g : 0
+  P.swimming = depth > (wasSwimming ? 0.85 : 1.05) &&
+    (wasSwimming || (P.vy <= 0 && P.pos.y + (P.vy - G * dt) * dt <= WATER_Y - 0.35))
+  if (P.swimming && !wasSwimming) {
+    sound.play('splash', 1.5)
+    burst(P.pos.clone().setY(WATER_Y + 0.05), '#d8f6ff', 14, 3.5, 0.08, 6, 0.55)
+    P.vel.clampLength(0, SWIM_SPEED)
+  }
+
   P.coyote = P.grounded ? 0.12 : P.coyote - dt
   P.jumpBuf -= dt
-  if (playing && P.jumpBuf > 0 && P.coyote > 0) {
+  if (!P.swimming && playing && P.jumpBuf > 0 && P.coyote > 0) {
     P.vy = JUMP_V
     P.grounded = false
+    P.jumped = true
     P.coyote = 0
     P.jumpBuf = 0
     sound.play('jump')
@@ -802,18 +901,33 @@ function updateHero(dt) {
   }
   P.vy -= G * dt
   let ny = P.pos.y + P.vy * dt
-  const g = ctx.collider.ground(P.pos.x, P.pos.z, P.pos.y)
-  if (ny <= g) {
+  if (P.vy > 0 && !P.swimming) {
+    const clearance = ctx.collider.ceiling(P.pos.x, P.pos.z, P.pos.y + HERO_H, HERO_RADIUS) - HERO_H
+    if (ny >= clearance) {
+      ny = Math.max(P.pos.y, clearance - 0.002)
+      P.vy = 0
+    }
+  }
+  if (P.swimming) {
+    ny = Math.max(g, FLOAT_Y)
+    P.vy = 0
+    P.grounded = false
+    P.jumped = false
+    P.air = 0
+    P.coyote = 0
+    P.jumpBuf = 0
+  } else if (ny <= g) {
     if (!P.grounded && P.air > 0.25) {
       const impact = Math.min(1, -P.vy / 18)
       hero.land = impact
-      sound.play('land', 0.4 + impact)
-      if (P.pos.y < WATER_Y) sound.play('splash', 1.5)
-      burst(P.pos.clone().setY(g + 0.05), P.pos.y < WATER_Y ? '#bfefff' : '#e8d2a8', 8 + impact * 14, 3.5, 0.08, 8, 0.5)
+      const wet = inPond && g < WATER_Y
+      sound.play(wet ? 'splash' : 'land', 0.4 + impact)
+      burst(P.pos.clone().setY((wet ? WATER_Y : g) + 0.05), wet ? '#bfefff' : '#e8d2a8', 8 + impact * 14, 3.5, 0.08, 8, 0.5)
     }
     ny = g
     P.vy = 0
     P.grounded = true
+    P.jumped = false
     P.air = 0
   } else if (P.grounded && P.vy <= 0 && P.pos.y - g < 0.7) {
     ny = g
@@ -823,26 +937,29 @@ function updateHero(dt) {
     P.air += dt
   }
   P.pos.y = ny
+  P.wading = inPond && P.pos.y < WATER_Y - 0.08 && !P.swimming
   if (P.pos.y < -30) respawn()
 
-  // visual smoothing for step-ups
-  P.visY = P.grounded ? THREE.MathUtils.lerp(P.visY, P.pos.y, 1 - Math.exp(-22 * dt)) : P.pos.y
+  const speed = Math.min(P.vel.length(), Math.hypot(P.pos.x - ox, P.pos.z - oz) / Math.max(dt, 0.0001))
+  const tread = P.swimming ? 1 - THREE.MathUtils.smoothstep(speed, 0.25, 0.65) : 0
+  const visualY = P.swimming ? Math.max(g, P.pos.y - 0.16 * tread) : P.pos.y
+  P.visY = P.grounded || P.swimming ? THREE.MathUtils.lerp(P.visY, visualY, 1 - Math.exp(-(P.swimming ? 9 : 22) * dt)) : visualY
+  if (P.grounded) P.visY = THREE.MathUtils.clamp(P.visY, visualY - 0.12, visualY + 0.075)
   if (Math.abs(P.visY - P.pos.y) > 1.2) P.visY = P.pos.y
   hero.root.position.set(P.pos.x, P.visY, P.pos.z)
   hero.root.rotation.y = P.facing
-  const speed = Math.hypot(P.vel.x, P.vel.z)
-  const step = animateHero(hero, { speed, grounded: P.grounded, vy: P.vy, t: elapsed, dt })
+  const step = animateHero(hero, { speed, grounded: P.grounded, swimming: P.swimming, vy: P.vy, dt })
+  const wet = P.wading || P.swimming
   if (step) {
-    sound.play(P.wading ? 'splash' : 'step', Math.min(1, 0.4 + speed / 10))
-    if (P.wading) burst(P.pos.clone().setY(WATER_Y + 0.05), '#d8f6ff', 5, 2.5, 0.06, 6, 0.45)
+    sound.play(wet ? 'splash' : 'step', Math.min(1, 0.4 + speed / 10))
+    if (wet) burst(P.pos.clone().setY(WATER_Y + 0.05), '#d8f6ff', 5, 2.5, 0.06, 6, 0.45)
     else if (speed > 7) emit(P.pos.clone().setY(P.pos.y + 0.08), new THREE.Vector3((Math.random() - 0.5) * 1.5, 0.8, (Math.random() - 0.5) * 1.5), _c.set('#d9c09a').multiplyScalar(0.7).clone(), 0.6, 0.12, 0, 2)
   }
   // blob shadow
-  const bg = ctx.collider.ground(P.pos.x, P.pos.z, P.pos.y + 0.05)
-  hero.blob.position.set(P.pos.x, Math.max(bg, P.pos.y < WATER_Y ? WATER_Y : bg) + 0.04, P.pos.z)
-  const hgt = P.pos.y - bg
+  hero.blob.position.set(P.pos.x, g + 0.04, P.pos.z)
+  const hgt = P.pos.y - g
   hero.blob.scale.setScalar(Math.max(0.4, 1 - hgt * 0.15))
-  hero.blob.material.opacity = Math.max(0.08, 0.28 - hgt * 0.04)
+  hero.blob.material.opacity = inPond && g < WATER_Y ? 0 : Math.max(0.08, 0.28 - hgt * 0.04)
 }
 
 /* ================================================================ camera */
@@ -888,7 +1005,8 @@ function updateCamera(dt) {
   }
   cam.curDist = allowed < cam.curDist ? THREE.MathUtils.lerp(cam.curDist, allowed, 1 - Math.exp(-20 * dt)) : THREE.MathUtils.lerp(cam.curDist, allowed, 1 - Math.exp(-3 * dt))
   camera.position.copy(lookTarget).addScaledVector(dir, cam.curDist)
-  const floor = heightAt(camera.position.x, camera.position.z) + 0.4
+  const terrain = ctx.terrainHeight(camera.position.x, camera.position.z)
+  const floor = (overPond(camera.position.x, camera.position.z) ? Math.max(terrain, WATER_Y) : terrain) + 0.4
   if (camera.position.y < floor) camera.position.y = floor
   camera.lookAt(lookTarget)
 }
@@ -933,14 +1051,20 @@ function endCinematic() {
   setTimeout(() => {
     const id = location.hash.slice(1)
     if (SITES.some((s) => s.id === id)) return travelTo(id, true)
-    if (!localStorage.getItem('sd_quest_help')) openHelp()
-    say([
-      { text: 'Welcome, traveler. You stand in the <b>Valley of Chronicles</b>.' },
-      { text: 'Here lies the story of <b>Satyabrata Das</b>, a seeker of vision who builds machines that see.' },
-      { text: 'Six temples guard his story. Read what is carved inside each one, and its sacred flame will wake.' },
-      { text: 'Follow the stone roads. The compass above shows the way, and I am here if you need a hint.' },
-    ])
+    if (!localStorage.getItem('sd_quest_help')) {
+      welcomePending = true
+      openHelp()
+    } else welcome()
   }, 500)
+}
+
+function welcome() {
+  say([
+    { voice: 'intro-1', text: 'Welcome, traveler. You stand in the <b>Valley of Chronicles</b>.' },
+    { voice: 'intro-2', text: 'Here lies the story of <b>Satyabrata Das</b>, a seeker of vision who builds machines that see.' },
+    { voice: 'intro-3', text: 'Six temples guard his story. Read what is carved inside each one, and its sacred flame will wake.' },
+    { voice: 'intro-4', text: 'Follow the stone roads. The compass above shows the way, and I am here if you need a hint.' },
+  ])
 }
 
 /* ================================================================ world tick */
@@ -990,10 +1114,27 @@ function updateFireLights() {
       return
     }
     const big = n.f.group.scale.x
-    l.position.set(n.x, n.y + 0.5 * big, n.z)
-    l.intensity = (big > 0.5 ? 26 : 9) * n.f.flicker
-    l.distance = big > 0.5 ? 18 : 10
+    l.position.set(n.x, n.y + 0.62 * big, n.z)
+    l.intensity = (big > 0.5 ? 11 : 4.5) * n.f.flicker
+    l.distance = big > 0.5 ? 10 : 5.5
   })
+}
+
+const sparkPos = new THREE.Vector3()
+const sparkVel = new THREE.Vector3()
+function emitFireSpark(f, lift = 1) {
+  const scale = f.group.scale.x
+  sparkPos.set((Math.random() - 0.5) * 0.6, 0.53 + Math.random() * 0.3, (Math.random() - 0.5) * 0.6)
+    .multiplyScalar(scale).add(f.world)
+  sparkVel.set((Math.random() - 0.34) * 0.64, 0.95 + Math.random() * 1.25, (Math.random() - 0.5) * 0.55)
+    .multiplyScalar(Math.sqrt(scale) * lift)
+  emit(
+    sparkPos, sparkVel,
+    _c.set(Math.random() < 0.3 ? '#ffc064' : '#ff711c').multiplyScalar(2.5),
+    0.5 + Math.random() * 0.75,
+    (0.013 + Math.random() * 0.019) * Math.sqrt(scale),
+    -0.18, 0.65,
+  )
 }
 
 function updateFire(t, dt) {
@@ -1002,16 +1143,8 @@ function updateFire(t, dt) {
     if (!f.lit) continue
     f.group.getWorldPosition(f.world)
     const d = Math.hypot(f.world.x - P.pos.x, f.world.z - P.pos.z)
-    if (d > 45 || Math.random() > dt * (f.group.scale.x > 0.5 ? 9 : 2.5)) continue
-    emit(
-      f.world.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.5 * f.group.scale.x, (Math.random() - 0.5) * 0.4)),
-      new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.5 + Math.random() * 1.5, (Math.random() - 0.5) * 0.6),
-      _c.set(Math.random() > 0.5 ? '#ff9a3a' : '#ffc46a').multiplyScalar(6).clone(),
-      1.2 + Math.random(),
-      0.05 + Math.random() * 0.04,
-      -0.3,
-      0.4,
-    )
+    if (d > 38 || Math.random() > dt * (f.group.scale.x > 0.5 ? 3.1 : 0.95) * f.flicker) continue
+    emitFireSpark(f)
   }
   // petals from the Tree of Knowledge
   if (ctx.petalOrigin && Math.hypot(ctx.petalOrigin.x - P.pos.x, ctx.petalOrigin.z - P.pos.z) < 40 && Math.random() < dt * 6) {
@@ -1129,7 +1262,7 @@ async function boot() {
   setTimeout(ready, 9000)
 
   buildWorld(ctx)
-  fxObjects.push(ctx.sky, ctx.water, ctx.obelisk.beam, ...ctx.flames.map((f) => f.group))
+  fxObjects.push(ctx.sky, ctx.water, ctx.obelisk.beam, ...ctx.flames.map((f) => f.volume))
   // reflections and ambient light come from the sky itself
   const pmrem = new THREE.PMREMGenerator(renderer)
   const envScene = new THREE.Scene()

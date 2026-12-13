@@ -1,9 +1,11 @@
-// Fully synthesized soundscape for the quest: wind, a warm drone, birdsong and effects.
+// Synthesized soundscape and bundled Oracle narration for the quest.
+import { ORACLE_CUES } from './narration.js'
 
 export class QuestSound {
   constructor() {
     this.ctx = null
     this.muted = localStorage.getItem('sd_quest_muted') === '1'
+    this.voice = null
   }
 
   /** Must be called from a user gesture. */
@@ -21,6 +23,13 @@ export class QuestSound {
     comp.threshold.value = -16
     comp.ratio.value = 4
     this.master.connect(comp).connect(ctx.destination)
+    this.voiceBuffer = fetch(`${import.meta.env.BASE_URL}quest/oracle.mp3`)
+      .then((response) => {
+        if (!response.ok) throw new Error('Oracle audio unavailable')
+        return response.arrayBuffer()
+      })
+      .then((data) => ctx.decodeAudioData(data))
+      .catch(() => null)
 
     // shared echo bus
     this.fx = ctx.createGain()
@@ -49,6 +58,40 @@ export class QuestSound {
     this.muted = m
     localStorage.setItem('sd_quest_muted', m ? '1' : '0')
     if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05)
+  }
+
+  get speaking() {
+    return Boolean(this.voice?.sources.size) && !this.muted
+  }
+
+  speak(ids) {
+    this.stopVoice()
+    if (!ids || !this.voiceBuffer) return
+    const cues = (Array.isArray(ids) ? ids : [ids]).map((id) => ORACLE_CUES[id]).filter(Boolean)
+    const line = { sources: new Set() }
+    this.voice = line
+    this.voiceBuffer.then((buffer) => {
+      if (!buffer || this.voice !== line) return
+      let when = this.ctx.currentTime
+      for (const [offset, duration] of cues) {
+        const source = this.ctx.createBufferSource()
+        source.buffer = buffer
+        source.connect(this.master)
+        line.sources.add(source)
+        source.onended = () => {
+          source.disconnect()
+          line.sources.delete(source)
+          if (this.voice === line && !line.sources.size) this.voice = null
+        }
+        source.start(when, offset, duration)
+        when += duration + 0.14
+      }
+    })
+  }
+
+  stopVoice() {
+    this.voice?.sources.forEach((source) => source.stop())
+    this.voice = null
   }
 
   #noiseSrc(loop = false) {
