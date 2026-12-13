@@ -790,7 +790,7 @@ function App() {
             </h1>
 
             <p className="sagar-hero-subtitle">
-              Computer Vision &amp; Machine Learning Engineer building vision models, multimodal pipelines, and high-throughput microservices that hold up outside the notebook: in real time, on real users, in messy real-world conditions.
+              Computer Vision &amp; Machine Learning Engineer building vision models, multimodal pipelines, and high-throughput microservices that hold up outside the notebook, in messy real-world conditions.
               <span className="sagar-hero-availability">Open to Machine Learning &amp; Systems roles.</span>
             </p>
 
