@@ -25,6 +25,7 @@ import {
   Terminal,
   ExternalLink,
   Gamepad2,
+  Landmark,
 } from 'lucide-react'
 import { SKILL_LIST, TECH_STACK_CATEGORIES, SKILLS_DICT } from './data/skillsData'
 import './App.css'
@@ -198,7 +199,6 @@ function App() {
   }, [])
 
   const heroRef = useRef(null)
-  const headerRef = useRef(null)
   const aboutRef = useRef(null)
   const educationRef = useRef(null)
   const presentationRef = useRef(null)
@@ -855,6 +855,10 @@ function App() {
               <a className="sagar-btn-outline world-entry-btn" href="/world/" title="Explore this portfolio as a drivable 3D world">
                 <span>Enter 3D World</span>
                 <Gamepad2 size={16} aria-hidden="true" />
+              </a>
+              <a className="sagar-btn-outline quest-entry-btn" href="/quest/" title="Explore this portfolio on foot, as an ancient valley of temples">
+                <span>Ancient Quest</span>
+                <Landmark size={16} aria-hidden="true" />
               </a>
               <a
                 className="sagar-btn-outline"

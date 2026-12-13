@@ -1,0 +1,8 @@
+Quest hero character (public/quest/hero.glb)
+
+Assembled from CC0 1.0 (public domain) assets by Quaternius - https://quaternius.com
+  - Universal Base Characters (head, eyes, eyebrows, hair, beard)
+  - Modular Character Outfits - Fantasy (ranger outfit, colourway 3)
+  - Universal Animation Library (idle, walk, jog, sprint, jump, roll, interact, swim, sword)
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/

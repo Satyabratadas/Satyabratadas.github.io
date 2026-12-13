@@ -4458,6 +4458,24 @@ main {
   box-shadow: 0 0 34px rgba(167, 139, 250, 0.45);
 }
 
+/* Entry points to the on-foot ancient quest (/quest/) */
+.quest-entry-btn {
+  border-color: rgba(232, 189, 106, 0.65) !important;
+  background: linear-gradient(90deg, rgba(232, 189, 106, 0.14), rgba(184, 50, 42, 0.14)) !important;
+  box-shadow: 0 0 22px rgba(232, 189, 106, 0.22);
+}
+.quest-entry-btn:hover {
+  box-shadow: 0 0 34px rgba(232, 189, 106, 0.42);
+}
+.nav-game-pill.nav-quest-pill {
+  border-color: rgba(232, 189, 106, 0.6);
+  background: linear-gradient(90deg, rgba(232, 189, 106, 0.16), rgba(184, 50, 42, 0.16));
+  box-shadow: 0 0 18px rgba(232, 189, 106, 0.22);
+}
+.nav-game-pill.nav-quest-pill:hover {
+  box-shadow: 0 0 28px rgba(232, 189, 106, 0.45);
+}
+
 /* "Game mode" switch in the nav (mirror of the "Classic site" button in /world/) */
 .nav-game-pill {
   display: inline-flex;

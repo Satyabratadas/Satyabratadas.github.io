@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Menu, X, ArrowDownRight, Gamepad2 } from 'lucide-react';
+import { Search, Menu, X, ArrowDownRight, Gamepad2, Landmark } from 'lucide-react';
 
 export default function NavBar({ isNavOpen, setIsNavOpen }) {
   const [scrolled, setScrolled] = useState(false);
@@ -137,6 +137,9 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
           <a href="/world/" className="nav-game-pill" title="Switch to the interactive 3D game mode">
             <Gamepad2 size={16} aria-hidden="true" /> Game mode
           </a>
+          <a href="/quest/" className="nav-game-pill nav-quest-pill" title="Explore the portfolio on foot: an ancient valley of temples">
+            <Landmark size={16} aria-hidden="true" /> Quest
+          </a>
 
           <a
             href="#contact"
@@ -249,6 +252,9 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
           ))}
           <a href="/world/" className="nav-game-pill nav-game-pill--menu">
             <Gamepad2 size={17} aria-hidden="true" /> Switch to game mode
+          </a>
+          <a href="/quest/" className="nav-game-pill nav-game-pill--menu nav-quest-pill">
+            <Landmark size={17} aria-hidden="true" /> Play the ancient quest
           </a>
           <a
             href="#contact"
