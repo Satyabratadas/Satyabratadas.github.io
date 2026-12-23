@@ -517,6 +517,36 @@ export const SKILLS_DICT = {
     monoIcon: true,
     inStack: true,
   },
+  pose: {
+    id: 107,
+    name: 'pose',
+    label: 'Pose Estimation',
+    category: 'Machine Learning',
+    shortDescription: 'MediaPipe 3D pose pipelines over 1,000+ clinical videos, plus camera-pose uncertainty research for 3D reconstruction.',
+    color: '#f472b6',
+    icon: glyph('#f472b6', '<circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/>'),
+    inStack: true,
+  },
+  llms: {
+    id: 108,
+    name: 'llms',
+    label: 'Large Language Models',
+    category: 'Machine Learning',
+    shortDescription: 'Voice-driven AI agents, retrieval-augmented generation, and T5/BART summarization of scientific papers.',
+    color: '#a78bfa',
+    icon: glyph('#a78bfa', '<path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4"/><path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294"/><path d="M17.996 5.125a4 4 0 012.526 5.77"/><path d="M18 18a4 4 0 002-7.465"/><path d="M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517"/><path d="M6 18a4 4 0 01-2-7.465"/><path d="M6.004 5.125a4 4 0 00-2.526 5.77"/>'),
+    inStack: true,
+  },
+  mlops: {
+    id: 109,
+    name: 'mlops',
+    label: 'MLOps',
+    category: 'Machine Learning',
+    shortDescription: 'Dockerized FastAPI model serving with sub-1.4s latency and Prometheus/Grafana monitoring.',
+    color: '#38bdf8',
+    icon: glyph('#38bdf8', '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'),
+    inStack: true,
+  },
 
   // --- Additional Physical Keyboard Keys from Macro-Pad Scene ---
   github: {
@@ -660,6 +690,9 @@ export const TECH_STACK_CATEGORIES = [
       { name: 'llm', label: 'LLM APIs' },
       { name: 'rag', label: 'RAG' },
       { name: 'pandas', label: 'Pandas' },
+      { name: 'pose', label: 'Pose Estimation' },
+      { name: 'llms', label: 'Large Language Models' },
+      { name: 'mlops', label: 'MLOps' },
     ],
   },
 ];
