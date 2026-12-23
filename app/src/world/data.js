@@ -109,30 +109,17 @@ export const EXPERIENCE = [
   },
 ]
 
+// Same order as the classic site. The gallery in /quest/ has exactly seven frames.
 export const PROJECTS = [
   {
-    name: 'ARC Facilities',
-    tag: 'iOS · Realtime',
-    image: '/Project_images/arc_facilities.webp',
-    desc: 'Enterprise iOS app enabling real-time collaboration through WebSocket-based changesets, QR code workflows, and API integrations to streamline facility document access.',
-    stack: ['Swift', 'UIKit / SwiftUI', 'WebSockets', 'REST APIs', 'Core Data', 'Multithreading'],
-    link: ['App Store', 'https://apps.apple.com/in/app/arc-facilities-premier/id6739283887'],
-  },
-  {
-    name: 'ARC Print',
-    tag: 'Payments · iOS',
-    image: '/Project_images/arc_print.webp',
-    desc: 'Production iOS e-commerce experience with payment gateway integrations and bot protection, plus MPS UI improvements and SwiftUI filters to boost checkout reliability and conversions.',
-    stack: ['Swift', 'SwiftUI', 'Razorpay', 'Paytm', 'Cashfree', 'Braintree', 'reCAPTCHA'],
-    link: ['App Store', 'https://apps.apple.com/in/app/arc-print/id1452827125'],
-  },
-  {
-    name: 'Intelligent Bistro',
-    tag: 'React Native · Gemini AI',
-    image: '/Project_images/intelligent-bistro.webp',
-    desc: 'Full-stack mobile restaurant app: browse menus, manage a cart, and order through natural-language AI chat. Gemini parses "Add two spicy chicken sandwiches and one lemonade" into structured cart actions.',
-    stack: ['React Native', 'Expo', 'TypeScript', 'Zustand', 'Node.js', 'Express', 'Gemini API'],
-    link: ['GitHub', 'https://github.com/Satyabratadas/intelligent-bistro'],
+    name: 'Albie',
+    tag: 'Mixed Reality · Voice AI',
+    image: '/Project_images/albie.webp',
+    award: '1st Place Overall & Best Open Source (MLH) · Gator Hack V',
+    desc: 'A Meta Quest workspace that anchors to your desk, streams live VS Code, and lets an AI agent train models, edit CAD, and draft messages by voice. It took a CIFAR-10 model from <b>60.6%</b> to <b>82%</b> accuracy by voice alone.',
+    role: 'I co-built the ML module: onboarding GitHub repos for training, live training curves on the headset, and Neural Net Lab, a 3D network you can touch and Albie can fix.',
+    stack: ['Unity 6', 'Meta XR SDK', 'Claude Agent SDK', 'Grok Voice', 'FastAPI', 'WebRTC'],
+    links: [['Devpost', 'https://devpost.com/software/albie'], ['GitHub', 'https://github.com/builtbyd3v/Albie']],
   },
   {
     name: 'SummarIQ',
@@ -151,20 +138,36 @@ export const PROJECTS = [
     link: ['GitHub', 'https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images'],
   },
   {
+    name: 'Intelligent Bistro',
+    tag: 'React Native · Gemini AI',
+    image: '/Project_images/intelligent-bistro.webp',
+    desc: 'Full-stack mobile restaurant app: browse menus, manage a cart, and order through natural-language AI chat. Gemini parses "Add two spicy chicken sandwiches and one lemonade" into structured cart actions.',
+    stack: ['React Native', 'Expo', 'TypeScript', 'Zustand', 'Node.js', 'Express', 'Gemini API'],
+    link: ['GitHub', 'https://github.com/Satyabratadas/intelligent-bistro'],
+  },
+  {
+    name: 'ARC Facilities',
+    tag: 'iOS · Realtime',
+    image: '/Project_images/arc_facilities.webp',
+    desc: 'Enterprise iOS app enabling real-time collaboration through WebSocket-based changesets, QR code workflows, and API integrations to streamline facility document access.',
+    stack: ['Swift', 'UIKit / SwiftUI', 'WebSockets', 'REST APIs', 'Core Data', 'Multithreading'],
+    link: ['App Store', 'https://apps.apple.com/in/app/arc-facilities-premier/id6739283887'],
+  },
+  {
+    name: 'ARC Print',
+    tag: 'Payments · iOS',
+    image: '/Project_images/arc_print.webp',
+    desc: 'Production iOS e-commerce experience with payment gateway integrations and bot protection, plus MPS UI improvements and SwiftUI filters to boost checkout reliability and conversions.',
+    stack: ['Swift', 'SwiftUI', 'Razorpay', 'Paytm', 'Cashfree', 'Braintree', 'reCAPTCHA'],
+    link: ['App Store', 'https://apps.apple.com/in/app/arc-print/id1452827125'],
+  },
+  {
     name: 'WiProtect',
     tag: 'iOS · Security',
     image: '/Project_images/Wi_protect.webp',
     desc: 'Real-time iOS app that evaluates Wi-Fi security for WPA/WPA2/WPA3 networks, flags insecure configurations, and surfaces clear remediation guidance.',
     stack: ['Swift', 'UIKit', 'Mobile Security', 'Network Protocols'],
     link: ['GitHub', 'https://github.com/Satyabratadas/WiProtect'],
-  },
-  {
-    name: 'Clippy 2.0',
-    tag: 'Voice · Assistant',
-    image: '/Project_images/Clippy_2.0.webp',
-    desc: 'Modular desktop voice assistant with real-time speech recognition, text-to-speech, and an extendable command framework for automating everyday tasks.',
-    stack: ['Python', 'SpeechRecognition', 'pyttsx3'],
-    link: ['GitHub', 'https://github.com/Satyabratadas'],
   },
 ]
 
@@ -241,10 +244,10 @@ export const HACKATHONS = [
 ]
 
 export const SKILLS = [
-  { title: 'Machine Learning', color: '#f472b6', items: ['PyTorch', 'TensorFlow', 'Scikit-learn', 'OpenCV', 'MediaPipe', 'LLM APIs', 'RAG', 'Pandas'] },
+  { title: 'Machine Learning', color: '#f472b6', items: ['PyTorch', 'TensorFlow', 'Scikit-learn', 'OpenCV', 'MediaPipe', 'LLM APIs', 'RAG', 'Pandas', 'Pose Estimation', 'Large Language Models', 'MLOps'] },
   { title: 'Languages', color: '#60a5fa', items: ['Python', 'C++', 'TypeScript', 'JavaScript', 'SQL', 'Swift', 'Solana'] },
-  { title: 'Backend & APIs', color: '#22d3ee', items: ['FastAPI', 'Node.js', 'Express.js', 'WebSockets', 'REST APIs', 'Real-time Systems', 'ETL Pipelines'] },
-  { title: 'Cloud & Data', color: '#a78bfa', items: ['AWS', 'GCP', 'Snowflake', 'PostgreSQL', 'MySQL', 'MongoDB', 'DigitalOcean', 'Vultr'] },
+  { title: 'Backend & APIs', color: '#22d3ee', items: ['FastAPI', 'Node.js', 'Express.js', 'WebSockets', 'REST APIs', 'Real-time Systems', 'ETL Pipelines', 'ElevenLabs'] },
+  { title: 'Cloud & Data', color: '#a78bfa', items: ['AWS', 'GCP', 'Snowflake', 'Tiger Data', 'PostgreSQL', 'MySQL', 'MongoDB', 'DigitalOcean', 'Vultr'] },
   { title: 'Frontend, Mobile & DevOps', color: '#4ade80', items: ['React', 'React Native', 'iOS (Core Data, GCD)', 'Docker', 'CI/CD', 'Git', 'Linux', 'Grafana'] },
 ]
 

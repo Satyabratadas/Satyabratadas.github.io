@@ -644,13 +644,16 @@ function projects(ctx, g, Z) {
   const loader = new THREE.TextureLoader(ctx.manager)
   const poleMat = new THREE.MeshStandardMaterial({ color: '#1e1b4b', metalness: 0.8, roughness: 0.3 })
   const slots = arcSlots(PROJECTS.length, 64, 11, 4)
+  // fill from the centre outwards, so the first (featured) project gets the middle screen
+  const fromCentre = slots.map((_, k) => k).sort((a, b) => Math.abs(a - (slots.length - 1) / 2) - Math.abs(b - (slots.length - 1) / 2))
   PROJECTS.forEach((p, i) => {
-    const s = slots[i]
+    const si = fromCentre[i]
+    const s = slots[si]
     const holder = new THREE.Group()
     holder.position.set(s.x, 0, s.z)
     holder.rotation.y = s.rot
     g.add(holder)
-    const baseY = 3.6 + (i % 2) * 1.4
+    const baseY = 3.6 + (si % 2) * 1.4
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, baseY, 8), poleMat)
     pole.position.y = baseY / 2
     holder.add(pole)
