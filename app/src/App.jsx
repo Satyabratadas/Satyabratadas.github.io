@@ -11,20 +11,14 @@ import ScrollProgress from './components/ScrollProgress'
 import NavBar from './components/NavBar'
 import ProximityText from './components/ProximityText'
 import HighlightCard from './components/HighlightCard'
-import QuickFacts from './components/QuickFacts'
 import EducationSection from './components/EducationSection'
 import { GithubIcon, LinkedinIcon } from './components/BrandIcons'
 import {
   ArrowDownRight,
   FileText,
-  Briefcase,
   GraduationCap,
   Trophy,
-  Cpu,
   Gamepad2,
-  Eye,
-  Zap,
-  Globe,
   Mail,
   MapPin,
   CodeXml,
@@ -353,39 +347,12 @@ function App() {
           // About section
           if (target.classList.contains('about')) {
             anime({
-              targets: '.service',
-              opacity: [0.8, 1],
-              translateX: [-50, 0],
-              delay: anime.stagger(150),
-              duration: 800,
-              easing: 'easeOutExpo'
-            })
-
-            anime({
-              targets: '.about-content h2, .about-lead-quote',
-              opacity: [0.8, 1],
-              translateY: [-20, 0],
-              duration: 700,
-              delay: 200,
-              easing: 'easeOutExpo'
-            })
-
-            anime({
               targets: '.about-content > p',
               opacity: [0.8, 1],
               translateY: [20, 0],
               delay: anime.stagger(100, { start: 350 }),
               duration: 700,
               easing: 'easeOutExpo'
-            })
-
-            anime({
-              targets: '.about-skill-chip',
-              opacity: [0.8, 1],
-              scale: [0.85, 1],
-              delay: anime.stagger(30, { start: 500 }),
-              duration: 500,
-              easing: 'easeOutBack'
             })
 
             anime({
@@ -889,128 +856,25 @@ function App() {
             />
 
             <div className="sagar-about-grid">
-              {/* Left Column: Orbital DevAvatar & Core Skills */}
               <div className="sagar-about-left">
                 <DevAvatar />
-
-                <div className="about-services" style={{ width: '100%' }}>
-                  <div className="service">
-                    <div className="service-icon"><Eye size={18} /></div>
-                    <div className="service-content">
-                      <h3>Computer Vision &amp; Gaze</h3>
-                      <p>Real-time iris/pupil tracking, gaze estimation, and blink anomaly detection across edge webcam hardware.</p>
-                    </div>
-                  </div>
-                  <div className="service">
-                    <div className="service-icon"><Zap size={18} /></div>
-                    <div className="service-content">
-                      <h3>Production ML &amp; MLOps</h3>
-                      <p>PyTorch pipelines, sub-1.4s model serving, Dockerized FastAPI backends, and Prometheus/Grafana telemetry.</p>
-                    </div>
-                  </div>
-                  <div className="service">
-                    <div className="service-icon"><Globe size={18} /></div>
-                    <div className="service-content">
-                      <h3>Scalable Real-Time Systems</h3>
-                      <p>WebSocket sync for 20,000+ active users, 10M+ records/day ETL pipelines, and resilient distributed architecture.</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="about-skills-block" style={{ width: '100%' }}>
-                  <span className="about-skills-title">Core Skills</span>
-                  <div className="about-skills-chips">
-                    {[
-                      'Python',
-                      'PyTorch',
-                      'TensorFlow',
-                      'OpenCV',
-                      'MediaPipe',
-                      'YOLO',
-                      'Deep Learning',
-                      'Convolutional Neural Networks',
-                      'Transformers',
-                      'NLP',
-                      'Large Language Models',
-                      'Gaze Estimation',
-                      'Pose Estimation',
-                      'Model Deployment',
-                      'Production Deployment',
-                      'MLOps',
-                      'Problem Solving',
-                      'Data Structures & Algorithms',
-                      'FastAPI',
-                      'Docker',
-                      'SQL',
-                      'Git'
-                    ].map((skill) => (
-                      <span key={skill} className="about-skill-chip">{skill}</span>
-                    ))}
-                  </div>
-                </div>
               </div>
 
-              {/* Right Column: 4 Highlight Cards + Narrative Bio + Production Stats */}
+              {/* Short bio, key numbers, then what the other sections don't cover */}
               <div className="sagar-about-right">
-                {/* Sagar Gupta Style Highlight Cards with colored left borders */}
-                <div className="sagar-highlight-card-grid">
-                  <HighlightCard
-                    icon={Briefcase}
-                    color="#3b82f6"
-                    title="Current Role"
-                    body={
-                      <>
-                        Graduate Research Assistant at <strong>UF TEA Lab</strong> (pose uncertainty for 3D reconstruction) and Software Engineer, ML at <strong>Evy</strong>, shipping real-time AI interview monitoring at <strong>40 FPS</strong>.
-                      </>
-                    }
-                  />
-                  <HighlightCard
-                    icon={GraduationCap}
-                    color="#06b6d4"
-                    title="Academic Background"
-                    body={
-                      <>
-                        M.S. in AI Systems at <strong>University of Florida</strong> (Gainesville, FL). Focus on AI safety, applied deep learning, and robust computer vision systems.
-                      </>
-                    }
-                  />
-                  <HighlightCard
-                    icon={Cpu}
-                    color="#10b981"
-                    title="Production Scale"
-                    body={
-                      <>
-                        Engineered WebSocket sync for <strong>20,000+ MAU</strong> and high-throughput ETL processing <strong>10M+ daily records</strong> at ARC Document Solutions &amp; SCI-BI.
-                      </>
-                    }
-                  />
-                  <HighlightCard
-                    icon={Trophy}
-                    color="#f59e0b"
-                    title="Hackathons &amp; Problem Solving"
-                    body={
-                      <>
-                        <strong>1st Place</strong> at Gator Hack V (Albie), <strong>Winner</strong> Solana Track (Backfill), <strong>Winner</strong> NASA GeoEMERGE Hackathon, and <strong>{leetStats.totalSolved}</strong> LeetCode problems solved.
-                      </>
-                    }
-                  />
-                </div>
-
                 <div className="about-content" style={{ padding: 0 }}>
-                  <div className="about-lead-quote">
-                    <p className="about-lead-text">
-                      Computer Vision &amp; Machine Learning Engineer building AI systems that hold up outside the notebook: in real time, on real users, in messy real-world conditions.
-                    </p>
-                  </div>
-
                   <p>
-                    I&apos;m completing my M.S. in AI Systems at the University of Florida, where I&apos;m a Graduate Research Assistant in the TEA Lab researching uncertainty quantification for 3D reconstruction, with guaranteed camera-pose bounds for safe autonomy. I&apos;m also a Software Engineer (Machine Learning) at Evy, where I owned the first production release of a real-time AI interview monitoring platform. My work there covers MediaPipe Iris-based iris and pupil tracking, gaze estimation, blink detection, and behavioral anomaly detection, all running in real time across varied lighting conditions, webcam hardware, and user environments.
+                    I&apos;m completing my M.S. in AI Systems at the University of Florida. In the TEA Lab, I research uncertainty in 3D reconstruction so autonomous systems can trust their camera poses. At Evy, I owned the first production release of a real-time AI interview monitoring platform, built on gaze, iris, and blink tracking.
                   </p>
                   <p>
-                    Before moving into AI, I spent 2+ years as a Software Engineer at ARC Document Solutions. There I engineered a real-time WebSocket sync layer for a product with 20,000+ monthly active users, reduced collaboration latency by 25%, integrated five payment gateways to cut failed transactions by 15%, and shipped iOS features that lifted order conversion by 10%. Earlier, I built Python and SSIS ETL pipelines processing 10M+ records per day at 99%+ accuracy, eliminating 20 hours of manual operations per week.
+                    Before AI, I spent 2+ years at ARC Document Solutions building real-time sync, payments, and iOS features. I&apos;m based in Gainesville, FL, and open to relocating.
                   </p>
 
                   <div className="about-stats">
+                    <div className="stat">
+                      <span className="stat-number">40 FPS</span>
+                      <span className="stat-label">Real-time gaze tracking at Evy</span>
+                    </div>
                     <div className="stat">
                       <span className="stat-number">20,000+</span>
                       <span className="stat-label">Monthly active users supported</span>
@@ -1023,14 +887,26 @@ function App() {
                       <span className="stat-number">25%</span>
                       <span className="stat-label">Collaboration latency reduced</span>
                     </div>
-                    <div className="stat">
-                      <span className="stat-number">2+</span>
-                      <span className="stat-label">Years production engineering</span>
-                    </div>
                   </div>
+                </div>
 
-                  {/* Sagar Quick Facts Grid */}
-                  <QuickFacts />
+                <div className="sagar-highlight-card-grid">
+                  <HighlightCard
+                    icon={GraduationCap}
+                    color="#06b6d4"
+                    title="Research Focus"
+                    body="AI safety, applied deep learning, and robust computer vision systems."
+                  />
+                  <HighlightCard
+                    icon={Trophy}
+                    color="#f59e0b"
+                    title="Hackathons &amp; Problem Solving"
+                    body={
+                      <>
+                        <strong>3 hackathon wins</strong>, including 1st place at Gator Hack V, and <strong>{leetStats.totalSolved}</strong> LeetCode problems solved.
+                      </>
+                    }
+                  />
                 </div>
               </div>
             </div>
