@@ -11,8 +11,9 @@ const EDUCATION_ITEMS = [
     institution: 'University of Florida',
     degree: 'M.S. in Artificial Intelligence Systems',
     department: 'Herbert Wertheim College of Engineering · CISE',
-    cgpa: 'M.S.',
-    cgpaLabel: 'Graduate Degree',
+    cgpa: '3.59',
+    cgpaScale: 'GPA / 4.0',
+    cgpaLabel: 'GPA: 3.59 / 4.0',
     skills: [
       'AI Safety & Robustness',
       'Computer Vision',
@@ -42,6 +43,7 @@ const EDUCATION_ITEMS = [
     degree: 'B.Tech in Computer Science & Engineering',
     department: 'Department of Computer Science & Engineering',
     cgpa: '8.64',
+    cgpaScale: 'CGPA / 10',
     cgpaLabel: 'CGPA: 8.64 / 10',
     skills: [
       'Data Structures',
@@ -291,9 +293,9 @@ export default function EducationSection({ educationRef, leetSolved }) {
                       >
                         {item.cgpa}
                       </span>
-                      {item.cgpa !== 'M.S.' && (
+                      {item.cgpaScale && (
                         <span style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '2px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                          CGPA
+                          {item.cgpaScale}
                         </span>
                       )}
                     </div>

@@ -253,7 +253,7 @@ export const EDUCATION = [
     school: 'University of Florida',
     degree: 'M.S. in Artificial Intelligence Systems',
     period: 'Aug 2025 – May 2027',
-    detail: 'Herbert Wertheim College of Engineering · CISE',
+    detail: 'GPA 3.59 / 4.0 · Herbert Wertheim College of Engineering · CISE',
   },
   {
     school: 'Guru Nanak Institute of Technology (MAKAUT)',
