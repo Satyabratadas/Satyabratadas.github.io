@@ -9,7 +9,6 @@ import SmoothScroll from './components/SmoothScroll'
 import IntroSplash from './components/IntroSplash'
 import ScrollProgress from './components/ScrollProgress'
 import NavBar from './components/NavBar'
-import HeroTagline from './components/HeroTagline'
 import ProximityText from './components/ProximityText'
 import HighlightCard from './components/HighlightCard'
 import QuickFacts from './components/QuickFacts'
@@ -23,7 +22,6 @@ import {
   Trophy,
   Cpu,
   Gamepad2,
-  Landmark,
   Eye,
   Zap,
   Globe,
@@ -788,9 +786,6 @@ function App() {
         <main>
           {/* Sagar Gupta Centered Hero Section */}
           <section id="home" className="sagar-hero-section" ref={heroRef}>
-            {/* Cycling Hero Tagline with word-by-word reveal */}
-            <HeroTagline />
-
             {/* Dynamic Proximity Font-Weight Headline */}
             <h1 className="sagar-hero-headline">
               Hi, I&apos;m <span className="font-signature">Satyabrata Das</span>.{' '}
@@ -798,27 +793,9 @@ function App() {
             </h1>
 
             <p className="sagar-hero-subtitle">
-              Computer Vision &amp; Machine Learning Engineer building vision models, multimodal pipelines, and high-throughput microservices that hold up outside the notebook, in messy real-world conditions.
+              Computer Vision &amp; ML Engineer at Evy, researcher at UF&apos;s TEA Lab.
               <span className="sagar-hero-availability">Open to Machine Learning &amp; Systems roles.</span>
             </p>
-
-            <div className="sagar-hero-creds-strip">
-              <div className="sagar-cred-item">
-                <span className="sagar-cred-role">Graduate Research Assistant</span>
-                <span style={{ color: '#64748b' }}>/</span>
-                <span className="sagar-cred-org">UF TEA Lab</span>
-              </div>
-              <div className="sagar-cred-item">
-                <span className="sagar-cred-role">Software Engineer, ML</span>
-                <span style={{ color: '#64748b' }}>/</span>
-                <span className="sagar-cred-org">Evy</span>
-              </div>
-              <div className="sagar-cred-item">
-                <span className="sagar-cred-role">Software Engineer</span>
-                <span style={{ color: '#64748b' }}>/</span>
-                <span className="sagar-cred-org">ARC Document Solutions</span>
-              </div>
-            </div>
 
             <a
               href="#hackathons"
@@ -826,17 +803,13 @@ function App() {
               title="View recent hackathon wins"
             >
               <span className="sagar-latest-badge">LATEST</span>
-              <span>🏆 1st Place at Gator Hack V (Albie: 60.6% → 82% model accuracy by voice) &amp; Solana Track Winner at Gator Quant Hacks 2026 (Backfill) ↗</span>
+              <span>🏆 1st Place at Gator Hack V · Solana Track Winner at Gator Quant Hacks 2026 ↗</span>
             </a>
 
             <div className="sagar-hero-actions">
               <a className="sagar-btn-primary" href="#projects">
                 <span>Explore Projects</span>
                 <ArrowDownRight size={18} />
-              </a>
-              <a className="sagar-btn-outline quest-entry-btn" href="/quest/" title="Explore this portfolio on foot, as an ancient valley of temples">
-                <span>Play the Ancient Quest</span>
-                <Landmark size={16} aria-hidden="true" />
               </a>
               <a
                 className="sagar-btn-outline"
@@ -848,10 +821,6 @@ function App() {
                 <FileText size={16} />
               </a>
             </div>
-            <a className="world-entry-link" href="/world/" title="Explore this portfolio as a drivable 3D world">
-              <Gamepad2 size={14} aria-hidden="true" />
-              <span>Or take the rover through the 3D world</span>
-            </a>
 
             <div className="sagar-social-row">
               <a
@@ -2742,6 +2711,10 @@ function App() {
         >
           <span>Back to top</span>
           <span>↑</span>
+        </a>
+        <a className="world-entry-link" href="/world/" title="Explore this portfolio as a drivable 3D world">
+          <Gamepad2 size={14} aria-hidden="true" />
+          <span>Drive through the 3D world</span>
         </a>
       </footer>
     </div>
