@@ -1123,8 +1123,8 @@ function buildProjects(ctx, s) {
   const matting = new THREE.MeshBasicMaterial({ color: '#352820' })
   const labelGeometry = new THREE.PlaneGeometry(artWidth, 0.42)
   const slots = [
+    [0, -8.6, 0], // centre of the back wall: the featured project
     [-4.2, -8.6, 0],
-    [0, -8.6, 0],
     [4.2, -8.6, 0],
     [-5.3, -3.2, Math.PI / 2],
     [5.3, -3.2, -Math.PI / 2],

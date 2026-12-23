@@ -12,19 +12,16 @@ const about = () => `
       <p class="w-muted">${PROFILE.role} · M.S. AI Systems @ University of Florida</p>
     </div>
   </div>
-  <p>I build computer-vision and ML systems that run in real time and hold up in production: gaze estimation and iris tracking at 40+ FPS, sub-1.4s model serving, and WebSocket sync for 20,000+ users.</p>
+  <p>I'm completing my M.S. in AI Systems at the University of Florida. In the TEA Lab, I research uncertainty in 3D reconstruction so autonomous systems can trust their camera poses. At Evy, I owned the first production release of a real-time AI interview monitoring platform, built on gaze, iris, and blink tracking.</p>
+  <p>Before AI, I spent 2+ years at ARC Document Solutions building real-time sync, payments, and iOS features. I'm based in Gainesville, FL, and open to relocating.</p>
   <div class="w-stats">
+    <div><b>40 FPS</b><span>Real-time gaze tracking at Evy</span></div>
     <div><b>20K+</b><span>Monthly active users supported</span></div>
     <div><b>10M+</b><span>Daily records processed (ETL)</span></div>
-    <div><b>40 FPS</b><span>Real-time gaze inference</span></div>
     <div><b>3×</b><span>Hackathon wins</span></div>
   </div>
-  <h4>What I focus on</h4>
-  <ul class="w-list">
-    <li><b>Computer Vision &amp; Gaze</b> — iris/pupil tracking, gaze estimation, blink anomaly detection on edge webcams.</li>
-    <li><b>Production ML &amp; MLOps</b> — PyTorch pipelines, Dockerized FastAPI serving, Prometheus/Grafana telemetry.</li>
-    <li><b>Scalable Real-Time Systems</b> — WebSocket sync, high-throughput ETL, resilient distributed architecture.</li>
-  </ul>
+  <h4>Research focus</h4>
+  <p>AI safety, applied deep learning, and robust computer vision systems.</p>
   <h4>Education</h4>
   ${EDUCATION.map(
     (e) => `<div class="w-card"><div class="w-card-top"><b>${e.school}</b><span>${e.period}</span></div><p>${e.degree}</p><p class="w-muted">${e.detail}</p></div>`,
@@ -59,9 +56,11 @@ const projects = (focus) => `
     <div class="w-card w-project ${focus === i ? 'is-focus' : ''}" data-focus="${i}">
       <img src="${p.image}" alt="${p.name}" loading="lazy" />
       <div class="w-card-top"><b>${p.name}</b><span>${p.tag}</span></div>
+      ${p.award ? `<p class="w-role">🏆 ${p.award}</p>` : ''}
       <p>${p.desc}</p>
+      ${p.role ? `<p><b>My role (team of 5):</b> ${p.role}</p>` : ''}
       <div class="w-tags">${p.stack.map((s) => `<span>${s}</span>`).join('')}</div>
-      <div class="w-actions">${ext(p.link[0], p.link[1])}</div>
+      <div class="w-actions">${(p.links ?? [p.link]).map(([l, h]) => ext(l, h)).join('')}</div>
     </div>`,
   ).join('')}
 `
