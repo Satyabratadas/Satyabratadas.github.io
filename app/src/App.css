@@ -314,7 +314,6 @@ main {
   width: 100%;
 }
 
-
 .nav-menu {
   display: none;
   width: 38px;
@@ -659,7 +658,6 @@ main {
     rgba(2, 6, 23, 0.85) 100%
   );
 }
-
 
 .scroll-cue {
   position: absolute;
@@ -3102,9 +3100,6 @@ main {
   }
 }
 
-
-
-
 /* ==========================================================================
    Sagar Gupta Minimalist Theme Component Styles
    ========================================================================== */
@@ -3300,38 +3295,8 @@ main {
   line-height: 1.65;
   color: #94a3b8;
   max-width: 720px;
-  margin: 0 auto 20px;
+  margin: 0 auto 28px;
   font-weight: 400;
-}
-
-.sagar-hero-creds-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px 14px;
-  margin-bottom: 24px;
-  font-size: 0.88rem;
-  color: #cbd5e1;
-}
-
-.sagar-cred-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid #1d2529;
-}
-
-.sagar-cred-role {
-  color: #ffffff;
-  font-weight: 500;
-}
-
-.sagar-cred-org {
-  color: #38bdf8;
 }
 
 .sagar-latest-ticker {
@@ -3987,7 +3952,6 @@ h2.sagar-display-heading {
   border-color: #2e3a40 !important;
 }
 
-
 /* ==========================================================================
    Sagar Gupta Signature Animation Keyframes & Component Enhancements
    ========================================================================== */
@@ -4339,15 +4303,6 @@ h2.sagar-display-heading {
     margin-top: 1px;
   }
 
-  .sagar-hero-creds-strip {
-    gap: 6px;
-  }
-
-  .sagar-cred-item {
-    padding: 4px 10px;
-    font-size: 0.8rem;
-  }
-
   .sagar-highlight-card-grid {
     grid-template-columns: 1fr !important;
     gap: 12px;
@@ -4453,7 +4408,6 @@ h2.sagar-display-heading {
   }
 }
 
-
 .sagar-hero-availability {
   display: block;
   margin-top: 10px;
@@ -4473,7 +4427,7 @@ h2.sagar-display-heading {
   transition: color 0.2s ease;
 }
 .world-entry-link {
-  margin: -16px 0 26px;
+  margin-top: 8px;
 }
 .nav-world-link {
   justify-content: center;
@@ -4491,14 +4445,6 @@ h2.sagar-display-heading {
 }
 
 /* Entry points to the on-foot ancient quest (/quest/) */
-.quest-entry-btn {
-  border-color: rgba(232, 189, 106, 0.65) !important;
-  background: linear-gradient(90deg, rgba(232, 189, 106, 0.14), rgba(184, 50, 42, 0.14)) !important;
-  box-shadow: 0 0 22px rgba(232, 189, 106, 0.22);
-}
-.quest-entry-btn:hover {
-  box-shadow: 0 0 34px rgba(232, 189, 106, 0.42);
-}
 .nav-game-pill.nav-quest-pill {
   border-color: rgba(232, 189, 106, 0.6);
   background: linear-gradient(90deg, rgba(232, 189, 106, 0.16), rgba(184, 50, 42, 0.16));
