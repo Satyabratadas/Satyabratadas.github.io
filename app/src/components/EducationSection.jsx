@@ -36,7 +36,7 @@ const EDUCATION_ITEMS = [
   },
   {
     id: 2,
-    startDate: 'August 2018',
+    startDate: 'July 2018',
     endDate: 'June 2022',
     location: 'Kolkata, WB, India',
     institution: 'Guru Nanak Institute of Technology (MAKAUT)',
