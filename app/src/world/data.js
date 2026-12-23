@@ -258,7 +258,7 @@ export const EDUCATION = [
   {
     school: 'Guru Nanak Institute of Technology (MAKAUT)',
     degree: 'B.Tech in Computer Science & Engineering',
-    period: 'Aug 2018 – Jun 2022',
+    period: 'Jul 2018 – Jun 2022',
     detail: 'CGPA 8.64 / 10 · First Class with Distinction',
   },
 ]
