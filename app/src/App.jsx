@@ -14,6 +14,7 @@ import ProximityText from './components/ProximityText'
 import HighlightCard from './components/HighlightCard'
 import QuickFacts from './components/QuickFacts'
 import EducationSection from './components/EducationSection'
+import { GithubIcon, LinkedinIcon } from './components/BrandIcons'
 import {
   ArrowDownRight,
   FileText,
@@ -23,20 +24,27 @@ import {
   Cpu,
   Gamepad2,
   Landmark,
+  Eye,
+  Zap,
+  Globe,
+  Mail,
+  MapPin,
+  CodeXml,
+  ChartColumn,
 } from 'lucide-react'
 import { SKILL_LIST, TECH_STACK_CATEGORIES, SKILLS_DICT } from './data/skillsData'
 import './App.css'
 
 const DEFAULT_LEET_STATS = {
-  totalSolved: 183,
-  easySolved: 102,
-  mediumSolved: 72,
-  hardSolved: 9,
-  ranking: 952407,
-  totalQuestions: 4073,
-  totalEasy: 969,
-  totalMedium: 2124,
-  totalHard: 980,
+  totalSolved: 197,
+  easySolved: 107,
+  mediumSolved: 80,
+  hardSolved: 10,
+  ranking: 912886,
+  totalQuestions: 4152,
+  totalEasy: 982,
+  totalMedium: 2166,
+  totalHard: 1004,
   loading: false,
 }
 
@@ -56,14 +64,14 @@ const getInitialLeetStats = () => {
 }
 
 const formatRankShort = (ranking) => {
-  if (!ranking) return '#952K'
+  if (!ranking) return '#913K'
   if (ranking >= 1000000) return `#${(ranking / 1000000).toFixed(1)}M`
   if (ranking >= 1000) return `#${Math.round(ranking / 1000)}K`
   return `#${ranking}`
 }
 
 const formatRankFull = (ranking) => {
-  if (!ranking) return '#952,407'
+  if (!ranking) return '#912,886'
   return `#${ranking.toLocaleString()}`
 }
 
@@ -91,14 +99,14 @@ function App() {
         if (data && typeof data.totalSolved === 'number' && isMounted) {
           const updated = {
             totalSolved: data.totalSolved,
-            easySolved: data.easySolved ?? 102,
-            mediumSolved: data.mediumSolved ?? 72,
-            hardSolved: data.hardSolved ?? 9,
-            ranking: data.ranking ?? 952407,
-            totalQuestions: data.totalQuestions ?? 4073,
-            totalEasy: data.totalEasy ?? 969,
-            totalMedium: data.totalMedium ?? 2124,
-            totalHard: data.totalHard ?? 980,
+            easySolved: data.easySolved ?? DEFAULT_LEET_STATS.easySolved,
+            mediumSolved: data.mediumSolved ?? DEFAULT_LEET_STATS.mediumSolved,
+            hardSolved: data.hardSolved ?? DEFAULT_LEET_STATS.hardSolved,
+            ranking: data.ranking ?? DEFAULT_LEET_STATS.ranking,
+            totalQuestions: data.totalQuestions ?? DEFAULT_LEET_STATS.totalQuestions,
+            totalEasy: data.totalEasy ?? DEFAULT_LEET_STATS.totalEasy,
+            totalMedium: data.totalMedium ?? DEFAULT_LEET_STATS.totalMedium,
+            totalHard: data.totalHard ?? DEFAULT_LEET_STATS.totalHard,
             loading: false,
           }
           setLeetStats(updated)
@@ -918,21 +926,21 @@ function App() {
 
                 <div className="about-services" style={{ width: '100%' }}>
                   <div className="service">
-                    <div className="service-icon">👁️</div>
+                    <div className="service-icon"><Eye size={18} /></div>
                     <div className="service-content">
                       <h3>Computer Vision &amp; Gaze</h3>
                       <p>Real-time iris/pupil tracking, gaze estimation, and blink anomaly detection across edge webcam hardware.</p>
                     </div>
                   </div>
                   <div className="service">
-                    <div className="service-icon">⚡</div>
+                    <div className="service-icon"><Zap size={18} /></div>
                     <div className="service-content">
                       <h3>Production ML &amp; MLOps</h3>
                       <p>PyTorch pipelines, sub-1.4s model serving, Dockerized FastAPI backends, and Prometheus/Grafana telemetry.</p>
                     </div>
                   </div>
                   <div className="service">
-                    <div className="service-icon">🌐</div>
+                    <div className="service-icon"><Globe size={18} /></div>
                     <div className="service-content">
                       <h3>Scalable Real-Time Systems</h3>
                       <p>WebSocket sync for 20,000+ active users, 10M+ records/day ETL pipelines, and resilient distributed architecture.</p>
@@ -1013,7 +1021,7 @@ function App() {
                     title="Hackathons &amp; Problem Solving"
                     body={
                       <>
-                        <strong>1st Place</strong> at Gator Hack V (Albie), <strong>Winner</strong> Solana Track (Backfill), <strong>Winner</strong> NASA GeoEMERGE Hackathon, and <strong>183+</strong> LeetCode problems solved.
+                        <strong>1st Place</strong> at Gator Hack V (Albie), <strong>Winner</strong> Solana Track (Backfill), <strong>Winner</strong> NASA GeoEMERGE Hackathon, and <strong>{leetStats.totalSolved}</strong> LeetCode problems solved.
                       </>
                     }
                   />
@@ -1060,7 +1068,7 @@ function App() {
           </section>
 
         {/* Education Section with Sitting Mascot Avatar on Header Rule & Sagar Timeline Cards */}
-        <EducationSection educationRef={educationRef} />
+        <EducationSection educationRef={educationRef} leetSolved={leetStats.totalSolved} />
 
         {/* Academic Presentation Section */}
         <section id="presentation" className="section" ref={presentationRef}>
@@ -1089,7 +1097,7 @@ function App() {
         {/* Skills Section */}
         <section id="skills" className="section" ref={skillsRef}>
           <SectionHeader
-            number="04"
+            number="03"
             eyebrow="Skills & Technologies"
             title="Technical"
             accentWord="arsenal"
@@ -1108,7 +1116,7 @@ function App() {
                     <img
                       src={SKILLS_DICT[activeSkillName].icon}
                       alt=""
-                      className="active-skill-spotlight-icon"
+                      className={`active-skill-spotlight-icon ${SKILLS_DICT[activeSkillName].monoIcon ? 'icon-mono' : ''}`}
                       aria-hidden="true"
                     />
                   </div>
@@ -1146,7 +1154,7 @@ function App() {
                           <img
                             src={skillData.icon}
                             alt=""
-                            className="chip-icon"
+                            className={`chip-icon ${skillData.monoIcon ? 'icon-mono' : ''}`}
                             aria-hidden="true"
                             onError={(e) => {
                               e.currentTarget.style.display = 'none'
@@ -1259,30 +1267,30 @@ function App() {
                               <div className="bar-track">
                                 <div
                                   className="bar-fill easy"
-                                  style={{ width: `${Math.min(100, (leetStats.easySolved / (leetStats.totalEasy || 969)) * 100).toFixed(1)}%` }}
+                                  style={{ width: `${Math.min(100, (leetStats.easySolved / (leetStats.totalEasy || DEFAULT_LEET_STATS.totalEasy)) * 100).toFixed(1)}%` }}
                                 ></div>
                               </div>
-                              <span className="bar-val">{leetStats.easySolved} / {leetStats.totalEasy || 969}</span>
+                              <span className="bar-val">{leetStats.easySolved} / {leetStats.totalEasy || DEFAULT_LEET_STATS.totalEasy}</span>
                             </div>
                             <div className="bar-row">
                               <span className="bar-label medium">Medium</span>
                               <div className="bar-track">
                                 <div
                                   className="bar-fill medium"
-                                  style={{ width: `${Math.min(100, (leetStats.mediumSolved / (leetStats.totalMedium || 2124)) * 100).toFixed(1)}%` }}
+                                  style={{ width: `${Math.min(100, (leetStats.mediumSolved / (leetStats.totalMedium || DEFAULT_LEET_STATS.totalMedium)) * 100).toFixed(1)}%` }}
                                 ></div>
                               </div>
-                              <span className="bar-val">{leetStats.mediumSolved} / {leetStats.totalMedium || 2124}</span>
+                              <span className="bar-val">{leetStats.mediumSolved} / {leetStats.totalMedium || DEFAULT_LEET_STATS.totalMedium}</span>
                             </div>
                             <div className="bar-row">
                               <span className="bar-label hard">Hard</span>
                               <div className="bar-track">
                                 <div
                                   className="bar-fill hard"
-                                  style={{ width: `${Math.min(100, (leetStats.hardSolved / (leetStats.totalHard || 980)) * 100).toFixed(1)}%` }}
+                                  style={{ width: `${Math.min(100, (leetStats.hardSolved / (leetStats.totalHard || DEFAULT_LEET_STATS.totalHard)) * 100).toFixed(1)}%` }}
                                 ></div>
                               </div>
-                              <span className="bar-val">{leetStats.hardSolved} / {leetStats.totalHard || 980}</span>
+                              <span className="bar-val">{leetStats.hardSolved} / {leetStats.totalHard || DEFAULT_LEET_STATS.totalHard}</span>
                             </div>
                           </div>
                         </div>
@@ -1299,7 +1307,7 @@ function App() {
         {/* Experience Section */}
         <section id="experience" className="section" ref={experienceRef}>
           <SectionHeader
-            number="03"
+            number="04"
             eyebrow="Work History"
             title="Where I've"
             accentWord="worked"
@@ -1372,8 +1380,8 @@ function App() {
                     consumer webcams and low-end hardware.
                   </li>
                   <li>
-                    Strengthened reliability under glare, head pose, and low light via adaptive thresholding across
-                    <strong> 50</strong> test configurations.
+                    Strengthened reliability under glare, head pose, and low light via adaptive thresholding across{' '}
+                    <strong>50</strong> test configurations.
                   </li>
                   <li>
                     Developed PyTorch/TensorFlow anomaly detection models over <strong>3</strong> real-time signal
@@ -1412,8 +1420,8 @@ function App() {
                 <p className="muted">Machine Learning Research Assistant</p>
                 <ul className="bullets">
                   <li>
-                    Created an end-to-end Python data pipeline running MediaPipe 3D pose estimation across
-                    <strong> 1,000+</strong> clinical patient videos.
+                    Created an end-to-end Python data pipeline running MediaPipe 3D pose estimation across{' '}
+                    <strong>1,000+</strong> clinical patient videos.
                   </li>
                   <li>
                     Extracted <strong>3</strong> biomechanical feature sets (joint angles, angular velocity, symmetry)
@@ -1445,8 +1453,8 @@ function App() {
                     appointments through automated data validation.
                   </li>
                   <li>
-                    Administered EHR and practice-management systems for a telehealth psychiatry group, supporting
-                    <strong> 20</strong> clinicians and <strong>10,000+</strong> patient records under strict HIPAA
+                    Administered EHR and practice-management systems for a telehealth psychiatry group, supporting{' '}
+                    <strong>20</strong> clinicians and <strong>10,000+</strong> patient records under strict HIPAA
                     confidentiality requirements.
                   </li>
                   <li>
@@ -1475,8 +1483,8 @@ function App() {
                     ARC Print, cutting failed transactions by <strong>15%</strong>.
                   </li>
                   <li>
-                    Redesigned the data and concurrency layer with GCD multithreading, cutting load time by
-                    <strong> 30%</strong> and eliminating UI freezes.
+                    Redesigned the data and concurrency layer with GCD multithreading, cutting load time by{' '}
+                    <strong>30%</strong> and eliminating UI freezes.
                   </li>
                   <li>
                     Redesigned the Managed Print Services UI and built a SwiftUI filter interface, increasing order
@@ -1543,8 +1551,8 @@ function App() {
                 <p className="muted">Software Engineer Trainee</p>
                 <ul className="bullets">
                   <li>
-                    Delivered Python and SSIS ETL data pipelines processing <strong>10M+</strong> records daily with
-                    <strong> 99%+</strong> data accuracy.
+                    Delivered Python and SSIS ETL data pipelines processing <strong>10M+</strong> records daily with{' '}
+                    <strong>99%+</strong> data accuracy.
                   </li>
                   <li>
                     Tuned SQL queries with Prometheus/Grafana monitoring, cutting report time by <strong>40%</strong> and
@@ -2027,7 +2035,7 @@ function App() {
               {/* <article className="project-card">
                 <div className="project-card-image">
                   <div className="project-card-frame">
-                    <img src="/Project_images/arc_facilities.png" alt="ARC Facilities" />
+                    <img src="/Project_images/arc_facilities.webp" alt="ARC Facilities" />
                     <div className="project-card-placeholder">
                       <span className="project-placeholder-icon">🏢</span>
                       <span>iOS · Realtime</span>
@@ -2077,7 +2085,7 @@ function App() {
                 <div className="project-card-image">
                   <div className="project-card-frame project-card-frame--logo">
                     {/* <img
-                      src="/Project_images/arc_facilities.png"
+                      src="/Project_images/arc_facilities.webp"
                       alt="ARC Facilities"
                       className="project-card-img"
                       loading="lazy"
@@ -2088,7 +2096,7 @@ function App() {
                     /> */}
                      {/* check this one  */}
                     {/* <img
-                      src="/Project_images/arc_facilities.png"
+                      src="/Project_images/arc_facilities.webp"
                       alt="ARC Facilities"
                       className="project-card-img project-card-img--logo"
                       loading="lazy"
@@ -2099,7 +2107,7 @@ function App() {
                     /> */}
 
                     <img
-                      src="/Project_images/arc_facilities.png"
+                      src="/Project_images/arc_facilities.webp"
                       alt="ARC Facilities"
                       className="project-card-img project-card-img--logo"
                       loading="lazy"
@@ -2167,7 +2175,7 @@ function App() {
               {/* <article className="project-card">
                 <div className="project-card-image">
                   <div className="project-card-frame">
-                    <img src="/Project_images/arc_print.png" alt="ARC Print" />
+                    <img src="/Project_images/arc_print.webp" alt="ARC Print" />
                     <div className="project-card-placeholder">
                       <span className="project-placeholder-icon">🛒</span>
                       <span>Payments · iOS</span>
@@ -2218,7 +2226,7 @@ function App() {
                 <div className="project-card-image">
                   <div className="project-card-frame project-card-frame--logo">
                     <img
-                      src="/Project_images/arc_print.png"
+                      src="/Project_images/arc_print.webp"
                       alt="ARC Print"
                       className="project-card-img project-card-img--logo"
                       loading="lazy"
@@ -2292,7 +2300,7 @@ function App() {
                 <div className="project-card-image">
                   <div className="project-card-frame">
                     <img
-                      src="/Project_images/intelligent-bistro.png"
+                      src="/Project_images/intelligent-bistro.webp"
                       alt="Intelligent Bistro"
                       className="project-card-img"
                       loading="lazy"
@@ -2356,7 +2364,7 @@ function App() {
                 <div className="project-card-image">
                   <div className="project-card-frame">
                     <img
-                      src="/Project_images/SummarIQ.png"
+                      src="/Project_images/SummarIQ.webp"
                       alt="SummarIQ"
                       className="project-card-img"
                       loading="lazy"
@@ -2419,7 +2427,7 @@ function App() {
                 <div className="project-card-image">
                   <div className="project-card-frame project-card-frame--logo">
                     <img
-                      src="/Project_images/Ship_detection.png"
+                      src="/Project_images/Ship_detection.webp"
                       alt="ShipSight AI"
                       className="project-card-img project-card-img--logo"
                       loading="lazy"
@@ -2481,7 +2489,7 @@ function App() {
                 <div className="project-card-image">
                   <div className="project-card-frame">
                     <img
-                      src="/Project_images/Wi_protect.png"
+                      src="/Project_images/Wi_protect.webp"
                       alt="WiProtect"
                       className="project-card-img"
                       loading="lazy"
@@ -2538,7 +2546,7 @@ function App() {
               {/* <article className="project-card">
                 <div className="project-card-image">
                   <div className="project-card-frame">
-                    <img src="/Project_images/Clippy_2.0.png" alt="Clippy 2.0"/>
+                    <img src="/Project_images/Clippy_2.0.webp" alt="Clippy 2.0"/>
                     <div className="project-card-placeholder">
                       <span className="project-placeholder-icon">🎙️</span>
                       <span>Voice · Assistant</span>
@@ -2589,7 +2597,7 @@ function App() {
                 className="sagar-contact-card contact-card-blue"
                 title="Email Satyabrata"
               >
-                <div className="sagar-contact-card-icon">✉️</div>
+                <div className="sagar-contact-card-icon"><Mail size={18} /></div>
                 <div className="sagar-contact-card-info">
                   <span className="sagar-contact-card-label">Email</span>
                   <span className="sagar-contact-card-val">satyabrata.das1312@gmail.com</span>
@@ -2604,7 +2612,7 @@ function App() {
                 className="sagar-contact-card contact-card-cyan"
                 title="LinkedIn Profile"
               >
-                <div className="sagar-contact-card-icon">💼</div>
+                <div className="sagar-contact-card-icon"><LinkedinIcon /></div>
                 <div className="sagar-contact-card-info">
                   <span className="sagar-contact-card-label">LinkedIn</span>
                   <span className="sagar-contact-card-val">linkedin.com/in/satyabrata-lm10</span>
@@ -2619,7 +2627,7 @@ function App() {
                 className="sagar-contact-card contact-card-green"
                 title="GitHub Profile"
               >
-                <div className="sagar-contact-card-icon">🐙</div>
+                <div className="sagar-contact-card-icon"><GithubIcon /></div>
                 <div className="sagar-contact-card-info">
                   <span className="sagar-contact-card-label">GitHub</span>
                   <span className="sagar-contact-card-val">github.com/Satyabratadas</span>
@@ -2628,7 +2636,7 @@ function App() {
               </a>
 
               <div className="sagar-contact-card contact-card-amber" style={{ cursor: 'default' }}>
-                <div className="sagar-contact-card-icon">📍</div>
+                <div className="sagar-contact-card-icon"><MapPin size={18} /></div>
                 <div className="sagar-contact-card-info">
                   <span className="sagar-contact-card-label">Location</span>
                   <span className="sagar-contact-card-val">Gainesville, Florida, USA (Open to Relocate)</span>
@@ -2639,13 +2647,13 @@ function App() {
                 <span className="channels-title">Other Platforms:</span>
                 <div className="channels-list">
                   <a href="https://leetcode.com/u/Satyabratadas10/" target="_blank" rel="noreferrer" className="channel-pill" title="LeetCode">
-                    <span className="channel-icon">⚡</span> LeetCode
+                    <CodeXml size={14} aria-hidden="true" /> LeetCode
                   </a>
                   <a href="https://www.kaggle.com/satyabratadas10" target="_blank" rel="noreferrer" className="channel-pill" title="Kaggle">
-                    <span className="channel-icon">📊</span> Kaggle
+                    <ChartColumn size={14} aria-hidden="true" /> Kaggle
                   </a>
                   <a href="https://devpost.com/satyabratadas996?ref_content=user-portfolio&ref_feature=portfolio&ref_medium=global-nav" target="_blank" rel="noreferrer" className="channel-pill" title="Devpost">
-                    <span className="channel-icon">🏆</span> Devpost
+                    <Trophy size={14} aria-hidden="true" /> Devpost
                   </a>
                 </div>
               </div>

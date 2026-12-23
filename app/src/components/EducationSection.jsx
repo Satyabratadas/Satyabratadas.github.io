@@ -55,7 +55,7 @@ const EDUCATION_ITEMS = [
     achievements: [
       'Graduated with 8.64 / 10 CGPA (First Class with Distinction).',
       'Comprehensive computer science foundations in Data Structures, Algorithm Design, OOP, and Database Architectures.',
-      'Active competitive programmer: 183+ problems solved on LeetCode across trees, graphs, dynamic programming, and binary search.',
+      'Active competitive programmer: {leetSolved} problems solved on LeetCode across trees, graphs, dynamic programming, and binary search.',
     ],
     accentColor: '#34d399',
     logoBg: 'rgba(52, 211, 153, 0.12)',
@@ -63,7 +63,7 @@ const EDUCATION_ITEMS = [
   },
 ];
 
-export default function EducationSection({ educationRef }) {
+export default function EducationSection({ educationRef, leetSolved }) {
   const [expandedId, setExpandedId] = useState(1); // Keep first open by default like Sagar's site
 
   const toggleAccordion = (id) => {
@@ -71,7 +71,7 @@ export default function EducationSection({ educationRef }) {
   };
 
   return (
-    <section id="education" ref={educationRef} className="sagar-education-section" style={{ position: 'relative', width: '100%', maxWidth: '1100px', margin: '0 auto', padding: '96px 24px' }}>
+    <section id="education" ref={educationRef} className="sagar-education-section" style={{ position: 'relative', width: '100%', maxWidth: '1400px', margin: '0 auto', padding: '96px 0' }}>
       {/* Sagar Gupta Section Header with Sitting Mascot on the Rule Line */}
       <SectionHeader
         number="02"
@@ -378,7 +378,7 @@ export default function EducationSection({ educationRef }) {
                               color: '#cbd5e1',
                             }}
                           >
-                            {ach}
+                            {ach.replace('{leetSolved}', leetSolved)}
                           </li>
                         ))}
                       </ul>

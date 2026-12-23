@@ -113,7 +113,7 @@ export const PROJECTS = [
   {
     name: 'ARC Facilities',
     tag: 'iOS · Realtime',
-    image: '/Project_images/arc_facilities.png',
+    image: '/Project_images/arc_facilities.webp',
     desc: 'Enterprise iOS app enabling real-time collaboration through WebSocket-based changesets, QR code workflows, and API integrations to streamline facility document access.',
     stack: ['Swift', 'UIKit / SwiftUI', 'WebSockets', 'REST APIs', 'Core Data', 'Multithreading'],
     link: ['App Store', 'https://apps.apple.com/in/app/arc-facilities-premier/id6739283887'],
@@ -121,7 +121,7 @@ export const PROJECTS = [
   {
     name: 'ARC Print',
     tag: 'Payments · iOS',
-    image: '/Project_images/arc_print.png',
+    image: '/Project_images/arc_print.webp',
     desc: 'Production iOS e-commerce experience with payment gateway integrations and bot protection, plus MPS UI improvements and SwiftUI filters to boost checkout reliability and conversions.',
     stack: ['Swift', 'SwiftUI', 'Razorpay', 'Paytm', 'Cashfree', 'Braintree', 'reCAPTCHA'],
     link: ['App Store', 'https://apps.apple.com/in/app/arc-print/id1452827125'],
@@ -129,7 +129,7 @@ export const PROJECTS = [
   {
     name: 'Intelligent Bistro',
     tag: 'React Native · Gemini AI',
-    image: '/Project_images/intelligent-bistro.png',
+    image: '/Project_images/intelligent-bistro.webp',
     desc: 'Full-stack mobile restaurant app: browse menus, manage a cart, and order through natural-language AI chat. Gemini parses "Add two spicy chicken sandwiches and one lemonade" into structured cart actions.',
     stack: ['React Native', 'Expo', 'TypeScript', 'Zustand', 'Node.js', 'Express', 'Gemini API'],
     link: ['GitHub', 'https://github.com/Satyabratadas/intelligent-bistro'],
@@ -137,7 +137,7 @@ export const PROJECTS = [
   {
     name: 'SummarIQ',
     tag: 'NLP · Summarization',
-    image: '/Project_images/SummarIQ.png',
+    image: '/Project_images/SummarIQ.webp',
     desc: 'LaTeX-aware scientific paper summarizer using T5/BART for section-wise summaries and equation explanations. Dockerized FastAPI backend with sub-1.4s latency and Prometheus/Grafana monitoring; 92%+ equation extraction accuracy over 200+ papers.',
     stack: ['Transformers', 'T5/BART', 'FastAPI', 'Docker', 'Prometheus', 'Grafana'],
     link: ['GitHub', 'https://github.com/Satyabratadas/SummarIQ'],
@@ -145,7 +145,7 @@ export const PROJECTS = [
   {
     name: 'ShipSight AI',
     tag: 'ML · Satellite CV',
-    image: '/Project_images/Ship_detection.png',
+    image: '/Project_images/Ship_detection.webp',
     desc: 'Ship detection on satellite imagery comparing Logistic Regression, Random Forest and Linear SVM with and without dimensionality reduction (PCA, Isomap, LLE). Best model (Random Forest + Isomap) drives scene-level ship localization.',
     stack: ['Random Forest', 'Linear SVM', 'PCA', 'Isomap', 'LLE'],
     link: ['GitHub', 'https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images'],
@@ -153,7 +153,7 @@ export const PROJECTS = [
   {
     name: 'WiProtect',
     tag: 'iOS · Security',
-    image: '/Project_images/Wi_protect.png',
+    image: '/Project_images/Wi_protect.webp',
     desc: 'Real-time iOS app that evaluates Wi-Fi security for WPA/WPA2/WPA3 networks, flags insecure configurations, and surfaces clear remediation guidance.',
     stack: ['Swift', 'UIKit', 'Mobile Security', 'Network Protocols'],
     link: ['GitHub', 'https://github.com/Satyabratadas/WiProtect'],
@@ -161,7 +161,7 @@ export const PROJECTS = [
   {
     name: 'Clippy 2.0',
     tag: 'Voice · Assistant',
-    image: '/Project_images/Clippy_2.0.png',
+    image: '/Project_images/Clippy_2.0.webp',
     desc: 'Modular desktop voice assistant with real-time speech recognition, text-to-speech, and an extendable command framework for automating everyday tasks.',
     stack: ['Python', 'SpeechRecognition', 'pyttsx3'],
     link: ['GitHub', 'https://github.com/Satyabratadas'],

@@ -6,7 +6,7 @@ import React, { useEffect, useRef } from 'react';
  * - nearby nodes link up; signal pulses hop node-to-node like a firing network
  * - cursor acts as a lens (links to the cursor, gentle repel, soft spotlight)
  * - click sends a ripple through the field
- * - tint follows the section you're reading
+ * - tint follows the section you're reading; dimmed below the hero so text stays readable
  * Respects prefers-reduced-motion (static frame) and pauses when the tab is hidden.
  */
 
@@ -22,6 +22,7 @@ const SECTION_TINT = {
   contact: [244, 114, 182],
 };
 const SECTIONS = Object.keys(SECTION_TINT);
+const CONTENT_OPACITY = 0.4;
 
 export default function NeuralField() {
   const ref = useRef(null);
@@ -95,6 +96,7 @@ export default function NeuralField() {
         const r = el.getBoundingClientRect();
         if (r.top <= mid && r.bottom >= mid) {
           target = SECTION_TINT[id];
+          canvas.style.opacity = id === 'home' ? 1 : CONTENT_OPACITY;
           return;
         }
       }
@@ -368,5 +370,5 @@ export default function NeuralField() {
     };
   }, []);
 
-  return <canvas ref={ref} className="neural-field" aria-hidden="true" />;
+  return <canvas ref={ref} className="neural-field" aria-hidden="true" style={{ transition: 'opacity 0.6s ease' }} />;
 }
