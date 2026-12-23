@@ -1487,13 +1487,13 @@ function App() {
               <p className="muted">University of Florida &amp; MLH · Gainesville, FL</p>
               <ul className="bullets">
                 <li>
-                  Built a Meta Quest mixed-reality workspace (Unity 6, Meta XR SDK, MRUK) that anchors to the user&apos;s desk, streams live VS Code over WebRTC, and lets an AI agent edit CAD, train models, and draft messages by voice.
+                  Co-built the ML module on a team of five: it onboards public GitHub repos for training, with confidence-scored classification and verified adapter generation, and took a CIFAR-10 model from 60.6% to 82% accuracy by voice alone.
                 </li>
                 <li>
-                  Orchestrated Grok Voice with Claude Agent SDK delegation through a FastAPI/WebSocket hub sharing 60 tools, plus 9 parallel agents in isolated git worktrees with human-approved diffs.
+                  Co-built live training curves in the headset and Neural Net Lab, a 3D network you can touch, where Albie explains why training is stuck and offers a fix.
                 </li>
                 <li>
-                  Automated ML repo onboarding with confidence-scored classification and verified adapter generation, boosting a CIFAR-10 model from 60.6% to 82% accuracy by voice alone.
+                  As a team, we shipped a Meta Quest mixed-reality workspace (Unity 6, Meta XR SDK) with live VS Code over WebRTC and a Grok Voice agent that delegates to the Claude Agent SDK through a FastAPI/WebSocket hub.
                 </li>
               </ul>
             </article>
@@ -1914,6 +1914,10 @@ function App() {
                     A Meta Quest workspace that anchors to your desk, streams live VS Code, and lets an AI agent train models,
                     edit CAD, and draft messages by voice. Grok Voice delegates to Claude agents through a FastAPI/WebSocket hub
                     with 60 shared tools, and you approve every code change.
+                  </p>
+                  <p className="project-role">
+                    <strong>My role (team of 5):</strong> I co-built the ML module: onboarding GitHub repos for training, live
+                    training curves on the headset, and Neural Net Lab, a 3D network you can touch and Albie can fix.
                   </p>
                   <ul className="project-tags">
                     <li>Unity 6</li>

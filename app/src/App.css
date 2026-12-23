@@ -2365,6 +2365,11 @@ main {
   -webkit-line-clamp: unset;
 }
 
+.project-role {
+  padding-left: 12px;
+  border-left: 2px solid #38bdf8;
+}
+
 .albie-result {
   flex: 0 0 40%;
   box-sizing: border-box;
