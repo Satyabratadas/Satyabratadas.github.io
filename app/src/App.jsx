@@ -2001,6 +2001,244 @@ function App() {
             sectionId="projects"
           />
           <div className="projects-grid">
+              <article className="project-card project-card--featured">
+                <div className="albie-result" role="img" aria-label="CIFAR-10 model accuracy improved from 60.6% to 82% by voice">
+                  <span className="albie-result-value">82%</span>
+                  <span className="albie-result-label">CIFAR-10 accuracy, reached by voice alone</span>
+                  <div className="albie-result-bars">
+                    <span>Before</span>
+                    <div className="albie-bar"><div style={{ width: '60.6%' }} /></div>
+                    <span>60.6%</span>
+                    <span>After</span>
+                    <div className="albie-bar albie-bar--after"><div style={{ width: '82%' }} /></div>
+                    <span>82%</span>
+                  </div>
+                </div>
+                <div className="project-card-body">
+                  <div className="project-card-title-row">
+                    <h3>Albie</h3>
+                    <div className="project-card-actions">
+                      <div className="project-info-with-tooltip">
+                        <a href="https://devpost.com/software/albie" target="_blank" rel="noreferrer" className="project-info-icon" aria-label="View Albie project page on Devpost">
+                          <Trophy size={15} />
+                        </a>
+                        <span className="project-tooltip">View on Devpost</span>
+                      </div>
+                      <div className="project-info-with-tooltip">
+                        <a href="https://github.com/builtbyd3v/Albie" target="_blank" rel="noreferrer" className="project-info-icon" aria-label="View Albie source on GitHub">
+                          <GithubIcon size={15} />
+                        </a>
+                        <span className="project-tooltip">View on GitHub</span>
+                      </div>
+                    </div>
+                  </div>
+                  <span className="pill">🏆 1st Place Overall &amp; Best Open Source (MLH) · Gator Hack V</span>
+                  <p className="project-meta">Mixed Reality · Voice AI Agents · AutoML</p>
+                  <p>
+                    A Meta Quest workspace that anchors to your desk, streams live VS Code, and lets an AI agent train models,
+                    edit CAD, and draft messages by voice. Grok Voice delegates to Claude agents through a FastAPI/WebSocket hub
+                    with 60 shared tools, and you approve every code change.
+                  </p>
+                  <ul className="project-tags">
+                    <li>Unity 6</li>
+                    <li>Meta XR SDK</li>
+                    <li>Claude Agent SDK</li>
+                    <li>Grok Voice</li>
+                    <li>FastAPI</li>
+                    <li>WebRTC</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article className="project-card">
+                <div className="project-card-image">
+                  <div className="project-card-frame">
+                    <img
+                      src="/Project_images/SummarIQ.webp"
+                      alt="SummarIQ"
+                      className="project-card-img"
+                      loading="lazy"
+                      onError={handleProjectImageError}
+                    />
+                    <div className="project-card-placeholder">
+                      <span className="project-placeholder-icon">Σ</span>
+                      <span>NLP · Summarization</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="project-card-body">
+                  <div className="project-card-title-row">
+                    <h3>SummarIQ</h3>
+                    <div className="project-info-with-tooltip">
+                      <a
+                        href="https://github.com/Satyabratadas/SummarIQ"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="project-info-icon"
+                        aria-label="View project on GitHub"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <path d="M12 16v-4M12 8h.01" />
+                        </svg>
+                      </a>
+                      <span className="project-tooltip">View project on GitHub</span>
+                    </div>
+                  </div>
+                  <p className="project-meta">Math-Aware Research Paper Summarizer</p>
+                  <p>
+                    LaTeX-aware scientific paper summarization system using T5/BART to generate section-wise summaries and equation
+                    explanations. FastAPI backend with Dockerized services achieving sub-1.4s response latency, with Prometheus/Grafana
+                    for monitoring. Custom LaTeX extraction pipeline over 200+ research papers with over 92% accuracy on equations,
+                    figures, and tables.
+                  </p>
+                  <ul className="project-tags">
+                    <li>NLP</li>
+                    <li>Transformers</li>
+                    <li>T5/BART</li>
+                    <li>Scientific Document Processing</li>
+                    <li>FastAPI</li>
+                    <li>Docker</li>
+                    <li>Prometheus/Grafana</li>
+                    <li>Model Monitoring</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article className="project-card">
+                <div className="project-card-image">
+                  <div className="project-card-frame project-card-frame--logo">
+                    <img
+                      src="/Project_images/Ship_detection.webp"
+                      alt="ShipSight AI"
+                      className="project-card-img project-card-img--logo"
+                      loading="lazy"
+                      onError={handleProjectImageError}
+                    />
+                    <div className="project-card-placeholder">
+                      <span className="project-placeholder-icon">🛰️</span>
+                      <span>ML · Satellite CV</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="project-card-body">
+                  <div className="project-card-title-row">
+                    <h3>ShipSight AI</h3>
+                    <div className="project-info-with-tooltip">
+                      <a
+                        href="https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="project-info-icon"
+                        aria-label="View ship detection project on GitHub"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <path d="M12 16v-4M12 8h.01" />
+                        </svg>
+                      </a>
+                      <span className="project-tooltip">View project on GitHub</span>
+                    </div>
+                  </div>
+                  <p className="project-meta">Ship Detection using Satellite Images</p>
+                  <p>
+                    Ship detection pipeline on satellite imagery using Logistic Regression, Random Forest, and Linear SVM, comparing
+                    performance with and without dimensionality reduction (PCA, Isomap, LLE). The best model (Random Forest + Isomap)
+                    is used for scene-level ship localization and visual analysis.
+                  </p>
+                  <ul className="project-tags">
+                    <li>Satellite Images</li>
+                    <li>Ship Detection</li>
+                    <li>Random Forest</li>
+                    <li>Logistic Regression</li>
+                    <li>Linear SVM</li>
+                    <li>PCA</li>
+                    <li>Isomap</li>
+                    <li>LLE</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article className="project-card">
+                <div className="project-card-image">
+                  <div className="project-card-frame">
+                    <img
+                      src="/Project_images/intelligent-bistro.webp"
+                      alt="Intelligent Bistro"
+                      className="project-card-img"
+                      loading="lazy"
+                      onError={handleProjectImageError}
+                    />
+                    <div className="project-card-placeholder">
+                      <span className="project-placeholder-icon">🍽️</span>
+                      <span>React Native · Gemini AI</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="project-card-body">
+                  <div className="project-card-title-row">
+                    <h3>Intelligent Bistro</h3>
+                    <div className="project-info-with-tooltip">
+                      <a
+                        href="https://github.com/Satyabratadas/intelligent-bistro"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="project-info-icon"
+                        aria-label="View Intelligent Bistro on GitHub"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <path d="M12 16v-4M12 8h.01" />
+                        </svg>
+                      </a>
+                      <span className="project-tooltip">View project on GitHub</span>
+                    </div>
+                  </div>
+                  <p className="project-meta">AI-Powered Restaurant Ordering · React Native (Expo) · Node.js</p>
+                  <p>
+                    Full-stack mobile restaurant app where users browse categorized menus, manage a shopping cart, and place orders
+                    through natural-language AI chat. Expo React Native frontend with Zustand state management; Node.js/Express backend
+                    uses Google Gemini to parse requests like &quot;Add two spicy chicken sandwiches and one lemonade&quot; into structured
+                    JSON cart actions (add, remove, clear) with rule-based fallback for reliability.
+                  </p>
+                  <ul className="project-tags">
+                    <li>React Native</li>
+                    <li>Expo</li>
+                    <li>TypeScript</li>
+                    <li>Zustand</li>
+                    <li>Node.js</li>
+                    <li>Express</li>
+                    <li>Google Gemini API</li>
+                    <li>Conversational Commerce</li>
+                    <li>REST APIs</li>
+                  </ul>
+                </div>
+              </article>
+
               {/* <article className="project-card">
                 <div className="project-card-image">
                   <div className="project-card-frame">
@@ -2190,7 +2428,6 @@ function App() {
                   </ul>
                 </div>
               </article> */}
-
               <article className="project-card arc-affiliated">
                 <div className="project-card-image">
                   <div className="project-card-frame project-card-frame--logo">
@@ -2258,198 +2495,6 @@ function App() {
                     <li>Cashfree</li>
                     <li>Braintree</li>
                     <li>reCAPTCHA</li>
-                  </ul>
-                </div>
-              </article>
-
-
-
-
-              <article className="project-card">
-                <div className="project-card-image">
-                  <div className="project-card-frame">
-                    <img
-                      src="/Project_images/intelligent-bistro.webp"
-                      alt="Intelligent Bistro"
-                      className="project-card-img"
-                      loading="lazy"
-                      onError={handleProjectImageError}
-                    />
-                    <div className="project-card-placeholder">
-                      <span className="project-placeholder-icon">🍽️</span>
-                      <span>React Native · Gemini AI</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="project-card-body">
-                  <div className="project-card-title-row">
-                    <h3>Intelligent Bistro</h3>
-                    <div className="project-info-with-tooltip">
-                      <a
-                        href="https://github.com/Satyabratadas/intelligent-bistro"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="project-info-icon"
-                        aria-label="View Intelligent Bistro on GitHub"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <circle cx="12" cy="12" r="10" />
-                          <path d="M12 16v-4M12 8h.01" />
-                        </svg>
-                      </a>
-                      <span className="project-tooltip">View project on GitHub</span>
-                    </div>
-                  </div>
-                  <p className="project-meta">AI-Powered Restaurant Ordering · React Native (Expo) · Node.js</p>
-                  <p>
-                    Full-stack mobile restaurant app where users browse categorized menus, manage a shopping cart, and place orders
-                    through natural-language AI chat. Expo React Native frontend with Zustand state management; Node.js/Express backend
-                    uses Google Gemini to parse requests like &quot;Add two spicy chicken sandwiches and one lemonade&quot; into structured
-                    JSON cart actions (add, remove, clear) with rule-based fallback for reliability.
-                  </p>
-                  <ul className="project-tags">
-                    <li>React Native</li>
-                    <li>Expo</li>
-                    <li>TypeScript</li>
-                    <li>Zustand</li>
-                    <li>Node.js</li>
-                    <li>Express</li>
-                    <li>Google Gemini API</li>
-                    <li>Conversational Commerce</li>
-                    <li>REST APIs</li>
-                  </ul>
-                </div>
-              </article>
-
-              <article className="project-card">
-                <div className="project-card-image">
-                  <div className="project-card-frame">
-                    <img
-                      src="/Project_images/SummarIQ.webp"
-                      alt="SummarIQ"
-                      className="project-card-img"
-                      loading="lazy"
-                      onError={handleProjectImageError}
-                    />
-                    <div className="project-card-placeholder">
-                      <span className="project-placeholder-icon">Σ</span>
-                      <span>NLP · Summarization</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="project-card-body">
-                  <div className="project-card-title-row">
-                    <h3>SummarIQ</h3>
-                    <div className="project-info-with-tooltip">
-                      <a
-                        href="https://github.com/Satyabratadas/SummarIQ"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="project-info-icon"
-                        aria-label="View project on GitHub"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <circle cx="12" cy="12" r="10" />
-                          <path d="M12 16v-4M12 8h.01" />
-                        </svg>
-                      </a>
-                      <span className="project-tooltip">View project on GitHub</span>
-                    </div>
-                  </div>
-                  <p className="project-meta">Math-Aware Research Paper Summarizer</p>
-                  <p>
-                    LaTeX-aware scientific paper summarization system using T5/BART to generate section-wise summaries and equation
-                    explanations. FastAPI backend with Dockerized services achieving sub-1.4s response latency, with Prometheus/Grafana
-                    for monitoring. Custom LaTeX extraction pipeline over 200+ research papers with over 92% accuracy on equations,
-                    figures, and tables.
-                  </p>
-                  <ul className="project-tags">
-                    <li>NLP</li>
-                    <li>Transformers</li>
-                    <li>T5/BART</li>
-                    <li>Scientific Document Processing</li>
-                    <li>FastAPI</li>
-                    <li>Docker</li>
-                    <li>Prometheus/Grafana</li>
-                    <li>Model Monitoring</li>
-                  </ul>
-                </div>
-              </article>
-
-              <article className="project-card">
-                <div className="project-card-image">
-                  <div className="project-card-frame project-card-frame--logo">
-                    <img
-                      src="/Project_images/Ship_detection.webp"
-                      alt="ShipSight AI"
-                      className="project-card-img project-card-img--logo"
-                      loading="lazy"
-                      onError={handleProjectImageError}
-                    />
-                    <div className="project-card-placeholder">
-                      <span className="project-placeholder-icon">🛰️</span>
-                      <span>ML · Satellite CV</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="project-card-body">
-                  <div className="project-card-title-row">
-                    <h3>ShipSight AI</h3>
-                    <div className="project-info-with-tooltip">
-                      <a
-                        href="https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="project-info-icon"
-                        aria-label="View ship detection project on GitHub"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <circle cx="12" cy="12" r="10" />
-                          <path d="M12 16v-4M12 8h.01" />
-                        </svg>
-                      </a>
-                      <span className="project-tooltip">View project on GitHub</span>
-                    </div>
-                  </div>
-                  <p className="project-meta">Ship Detection using Satellite Images</p>
-                  <p>
-                    Ship detection pipeline on satellite imagery using Logistic Regression, Random Forest, and Linear SVM, comparing
-                    performance with and without dimensionality reduction (PCA, Isomap, LLE). The best model (Random Forest + Isomap)
-                    is used for scene-level ship localization and visual analysis.
-                  </p>
-                  <ul className="project-tags">
-                    <li>Satellite Images</li>
-                    <li>Ship Detection</li>
-                    <li>Random Forest</li>
-                    <li>Logistic Regression</li>
-                    <li>Linear SVM</li>
-                    <li>PCA</li>
-                    <li>Isomap</li>
-                    <li>LLE</li>
                   </ul>
                 </div>
               </article>
