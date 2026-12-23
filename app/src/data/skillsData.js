@@ -6,9 +6,15 @@ const snowflakeSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000
 
 const vultrSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23007BFC"><path d="M22.5 4.5l-10.5 15L1.5 4.5h4.2l6.3 9 6.3-9h4.2z"/></svg>`;
 
-const elavonSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23004C97"><path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/></svg>`;
+const elevenLabsSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23ffffff"><path d="M7 3h3.5v18H7zM13.5 3H17v18h-3.5z"/></svg>`;
 
 const tigerDataSvg = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23F36C3D"><path d="M12 2C6.48 2 2 4.02 2 6.5v11C2 19.98 6.48 22 12 22s10-2.02 10-4.5v-11C22 4.02 17.52 2 12 2zm0 2c4.42 0 8 1.57 8 2.5S16.42 9 12 9s-8-1.57-8-2.5S7.58 4 12 4zm8 13.5c0 .93-3.58 2.5-8 2.5s-8-1.57-8-2.5v-2.28c2.16 1.34 5.38 1.78 8 1.78s5.84-.44 8-1.78v2.28zm0-4c0 .93-3.58 2.5-8 2.5s-8-1.57-8-2.5v-2.28c2.16 1.34 5.38 1.78 8 1.78s5.84-.44 8-1.78v2.28z"/></svg>`;
+
+// Lucide glyphs (ISC) for concepts that have no brand logo of their own
+const glyph = (color, body) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
+  )}`;
 
 export const SKILLS_DICT = {
   // --- Languages ---
@@ -107,7 +113,7 @@ export const SKILLS_DICT = {
     category: 'Backend & APIs',
     shortDescription: 'High-throughput microservices, OpenAPI contracts, secure JWT auth gates, and client SDKs.',
     color: '#6cc24a',
-    icon: devicon('express/express-original'),
+    icon: glyph('#6cc24a', '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>'),
     inStack: true,
   },
   fastapi: {
@@ -144,6 +150,7 @@ export const SKILLS_DICT = {
     shortDescription: 'RESTful routing, middleware pipelines, authentication gates, and microservice integration.',
     color: '#ffffff',
     icon: devicon('express/express-original'),
+    monoIcon: true,
     inStack: true,
   },
   websockets: {
@@ -155,7 +162,7 @@ export const SKILLS_DICT = {
     category: 'Backend & APIs',
     shortDescription: 'Low-latency bidirectional streaming at 40 FPS for live gaze tracking and real-time telemetry.',
     color: '#e34c26',
-    icon: devicon('html5/html5-original'),
+    icon: glyph('#f59e0b', '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>'),
     inStack: true,
   },
   realtime: {
@@ -167,7 +174,7 @@ export const SKILLS_DICT = {
     category: 'Backend & APIs',
     shortDescription: '40 FPS streaming pipelines, frame synchronization, adaptive queue buffering, and zero-latency telemetry.',
     color: '#61dafb',
-    icon: devicon('nextjs/nextjs-original'),
+    icon: glyph('#61dafb', '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>'),
     inStack: true,
   },
   etl: {
@@ -179,19 +186,19 @@ export const SKILLS_DICT = {
     category: 'Backend & APIs',
     shortDescription: 'Automated data ingestion, transformation, feature extraction, and database loading for AI models.',
     color: '#47a248',
-    icon: devicon('postgresql/postgresql-original'),
+    icon: glyph('#34d399', '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>'),
     inStack: true,
   },
-  elavon: {
+  elevenlabs: {
     id: 102,
-    name: 'elavon',
+    name: 'elevenlabs',
     keyTrigger: 'l',
     physicalKey: 'express',
-    label: 'Elavon Labs',
+    label: 'ElevenLabs',
     category: 'Backend & APIs',
-    shortDescription: 'Production payment gateway integrations, developer APIs, transaction checkout flows, and PCI-compliant merchant processing.',
-    color: '#004C97',
-    icon: elavonSvg,
+    shortDescription: 'Voice AI integration: bilingual audio coaching for a real-time physical therapy platform.',
+    color: '#ffffff',
+    icon: elevenLabsSvg,
     inStack: true,
   },
 
@@ -205,7 +212,7 @@ export const SKILLS_DICT = {
     category: 'Cloud & Databases',
     shortDescription: 'EC2 GPU instances for deep learning, S3 model weights storage, and serverless Lambda functions.',
     color: '#ff9900',
-    icon: devicon('amazonwebservices/amazonwebservices-original-wordmark'),
+    icon: glyph('#ff9900', '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>'),
     inStack: true,
   },
   gcp: {
@@ -242,6 +249,7 @@ export const SKILLS_DICT = {
     shortDescription: 'Relational data stores, transactional consistency, indexing strategies, and database clustering.',
     color: '#00758f',
     icon: devicon('mysql/mysql-original'),
+    monoIcon: true,
     inStack: true,
   },
   mongodb: {
@@ -376,6 +384,7 @@ export const SKILLS_DICT = {
     shortDescription: 'Automated test suites, GitHub Actions deployment workflows, container publishing, and edge previews.',
     color: '#ffffff',
     icon: devicon('github/github-original'),
+    monoIcon: true,
     inStack: true,
   },
   git: {
@@ -482,7 +491,7 @@ export const SKILLS_DICT = {
     category: 'Machine Learning',
     shortDescription: 'Integration of state-of-the-art LLMs (Gemini, Claude, GPT), prompt engineering, and structured output.',
     color: '#10a37f',
-    icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/openai/openai-original.svg',
+    icon: glyph('#10a37f', '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>'),
     inStack: true,
   },
   rag: {
@@ -493,7 +502,7 @@ export const SKILLS_DICT = {
     category: 'Machine Learning',
     shortDescription: 'Retrieval-augmented generation pipelines, vector embeddings, chunking strategies, and semantic search.',
     color: '#8e44ad',
-    icon: devicon('python/python-original'),
+    icon: glyph('#c084fc', '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="M13.3 16.3 15 18"/>'),
     inStack: true,
   },
   pandas: {
@@ -505,6 +514,7 @@ export const SKILLS_DICT = {
     shortDescription: 'Data manipulation, feature engineering, exploratory data analysis, and large tabular dataset pipelines.',
     color: '#150458',
     icon: devicon('pandas/pandas-original'),
+    monoIcon: true,
     inStack: true,
   },
 
@@ -519,6 +529,7 @@ export const SKILLS_DICT = {
     shortDescription: 'Automated CI/CD workflows, issue tracking, container registry, and code review governance.',
     color: '#ffffff',
     icon: devicon('github/github-original'),
+    monoIcon: true,
     inStack: true,
   },
   html: {
@@ -607,7 +618,7 @@ export const TECH_STACK_CATEGORIES = [
       { name: 'websockets', label: 'WebSockets' },
       { name: 'realtime', label: 'Real-time Systems' },
       { name: 'etl', label: 'ETL Pipelines' },
-      { name: 'elavon', label: 'Elavon Labs' },
+      { name: 'elevenlabs', label: 'ElevenLabs' },
     ],
   },
   {
