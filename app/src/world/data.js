@@ -175,9 +175,9 @@ export const HACKATHONS = [
     tier: 'gold',
     where: 'University of Florida & MLH · Gainesville, FL',
     bullets: [
-      "Meta Quest mixed-reality workspace (Unity 6, Meta XR SDK, MRUK) that anchors to your desk, streams live VS Code over WebRTC, and lets an AI agent edit CAD, train models and draft messages by voice.",
-      'Grok Voice + Claude Agent SDK delegation through a FastAPI/WebSocket hub sharing 60 tools, plus 9 parallel agents in isolated git worktrees with human-approved diffs.',
-      'Boosted a CIFAR-10 model from 60.6% to <b>82%</b> accuracy by voice alone.',
+      'Co-built the ML module on a team of five: it onboards public GitHub repos for training and took a CIFAR-10 model from <b>60.6%</b> to <b>82%</b> accuracy by voice alone.',
+      'Co-built live training curves in the headset and Neural Net Lab, a 3D network you can touch, where Albie explains why training is stuck and offers a fix.',
+      'As a team, we shipped a Meta Quest workspace with live VS Code over WebRTC and a Grok Voice agent that delegates to the Claude Agent SDK.',
     ],
     links: [['Devpost', 'https://devpost.com/software/albie'], ['GitHub', 'https://github.com/builtbyd3v/Albie']],
   },
