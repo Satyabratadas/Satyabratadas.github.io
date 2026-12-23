@@ -1878,17 +1878,18 @@ function App() {
           />
           <div className="projects-grid">
               <article className="project-card project-card--featured">
-                <div className="albie-result" role="img" aria-label="CIFAR-10 model accuracy improved from 60.6% to 82% by voice">
-                  <span className="albie-result-value">82%</span>
-                  <span className="albie-result-label">CIFAR-10 accuracy, reached by voice alone</span>
-                  <div className="albie-result-bars">
-                    <span>Before</span>
-                    <div className="albie-bar"><div style={{ width: '60.6%' }} /></div>
-                    <span>60.6%</span>
-                    <span>After</span>
-                    <div className="albie-bar albie-bar--after"><div style={{ width: '82%' }} /></div>
-                    <span>82%</span>
-                  </div>
+                <div className="albie-media">
+                  <img
+                    src="/Project_images/albie.webp"
+                    alt="Albie, a green 3D alligator mascot, on a glowing pedestal"
+                    width="1280"
+                    height="715"
+                    loading="lazy"
+                  />
+                  <p className="albie-result">
+                    <strong>60.6% → 82%</strong>
+                    <span>CIFAR-10 accuracy, by voice alone</span>
+                  </p>
                 </div>
                 <div className="project-card-body">
                   <div className="project-card-title-row">
