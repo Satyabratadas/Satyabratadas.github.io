@@ -1130,6 +1130,7 @@ function buildProjects(ctx, s) {
     [5.3, -3.2, -Math.PI / 2],
     [-5.3, 2.6, Math.PI / 2],
     [5.3, 2.6, -Math.PI / 2],
+    [-5.3, 8.4, Math.PI / 2],
   ]
   PROJECTS.forEach((p, i) => {
     const [lx, lz, ry] = slots[i]

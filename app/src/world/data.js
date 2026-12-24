@@ -109,7 +109,7 @@ export const EXPERIENCE = [
   },
 ]
 
-// Same order as the classic site. The gallery in /quest/ has exactly seven frames.
+// Same order as the classic site. The gallery in /quest/ has exactly eight frames.
 export const PROJECTS = [
   {
     name: 'Albie',
@@ -118,8 +118,19 @@ export const PROJECTS = [
     award: '1st Place Overall & Best Open Source (MLH) · Gator Hack V',
     desc: 'A Meta Quest workspace that anchors to your desk, streams live VS Code, and lets an AI agent train models, edit CAD, and draft messages by voice. It took a CIFAR-10 model from <b>60.6%</b> to <b>82%</b> accuracy by voice alone.',
     role: 'I co-built the ML module: onboarding GitHub repos for training, live training curves on the headset, and Neural Net Lab, a 3D network you can touch and Albie can fix.',
+    team: 5,
     stack: ['Unity 6', 'Meta XR SDK', 'Claude Agent SDK', 'Grok Voice', 'FastAPI', 'WebRTC'],
     links: [['Devpost', 'https://devpost.com/software/albie'], ['GitHub', 'https://github.com/builtbyd3v/Albie']],
+  },
+  {
+    name: 'PharmaGuard',
+    tag: 'AI Agents · Atlassian',
+    image: '/Project_images/pharmaguard.webp',
+    desc: 'Built for Atlassian Codegeist 2026: a Forge app that turns live openFDA shortage data into hospital-to-hospital transfer plans, shown on a 3D map of <b>70</b> demo hospitals inside Jira. A Rovo agent runs a four-agent pipeline where a deterministic LP solver does the arithmetic, not the LLM, and policy checks cite Confluence and fail closed. Nothing is written until a pharmacist approves; then it creates the incident, transfer tasks and brief. <b>800+</b> automated tests.',
+    role: 'I built the Rovo agent and its 8 actions, the 4 read-only MCP tools, and the Teamwork Graph panel, and set up the app.',
+    team: 4,
+    stack: ['Atlassian Forge', 'Rovo Agent', 'MCP', 'React Three Fiber', 'Node.js', 'Linear Programming'],
+    links: [['Devpost', 'https://devpost.com/software/pharmaguard-a9hxbf'], ['GitHub', 'https://github.com/AIForge10/PharmaGuard']],
   },
   {
     name: 'SummarIQ',

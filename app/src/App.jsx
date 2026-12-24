@@ -1931,6 +1931,60 @@ function App() {
                 </div>
               </article>
 
+              <article className="project-card project-card--featured">
+                <div className="albie-media albie-media--pharmaguard">
+                  <img
+                    src="/Project_images/pharmaguard.webp"
+                    alt="PharmaGuard: hospitals on a 3D map of Arizona linked by drug transfer routes"
+                    width="1280"
+                    height="853"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="project-card-body">
+                  <div className="project-card-title-row">
+                    <h3>PharmaGuard</h3>
+                    <div className="project-card-actions">
+                      <div className="project-info-with-tooltip">
+                        <a href="https://devpost.com/software/pharmaguard-a9hxbf" target="_blank" rel="noreferrer" className="project-info-icon" aria-label="View PharmaGuard project page on Devpost">
+                          <Trophy size={15} />
+                        </a>
+                        <span className="project-tooltip">View on Devpost</span>
+                      </div>
+                      <div className="project-info-with-tooltip">
+                        <a href="https://github.com/AIForge10/PharmaGuard" target="_blank" rel="noreferrer" className="project-info-icon" aria-label="View PharmaGuard source on GitHub">
+                          <GithubIcon size={15} />
+                        </a>
+                        <span className="project-tooltip">View on GitHub</span>
+                      </div>
+                    </div>
+                  </div>
+                  <span className="pill">Atlassian Codegeist 2026</span>
+                  <p className="project-meta">AI Drug-Shortage Operations on Atlassian</p>
+                  <p>
+                    A Forge app that turns live openFDA shortage data into hospital-to-hospital transfer plans, shown on a 3D map
+                    of <strong>70</strong> demo hospitals inside Jira. A Rovo agent runs a four-agent pipeline where a
+                    deterministic LP solver does the arithmetic, not the LLM, and policy checks cite Confluence and fail closed.
+                  </p>
+                  <p>
+                    Nothing is written until a pharmacist approves. Then it creates the incident, transfer tasks and brief across
+                    Jira and Confluence. Backed by <strong>800+</strong> automated tests.
+                  </p>
+                  <p className="project-role">
+                    <strong>My role (team of 4):</strong> I built the Rovo agent and its 8 actions, the 4 read-only MCP tools, and the
+                    Teamwork Graph panel, and set up the app.
+                  </p>
+                  <ul className="project-tags">
+                    <li>Atlassian Forge</li>
+                    <li>Rovo Agent</li>
+                    <li>MCP</li>
+                    <li>React Three Fiber</li>
+                    <li>Node.js</li>
+                    <li>Linear Programming</li>
+                  </ul>
+                </div>
+              </article>
+
               <article className="project-card">
                 <div className="project-card-image">
                   <div className="project-card-frame">
