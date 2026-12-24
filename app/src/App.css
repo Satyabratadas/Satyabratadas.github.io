@@ -2428,7 +2428,10 @@ main {
 
 /* Artwork with text in it: show all of it instead of cropping */
 .albie-media--pharmaguard {
-  background: linear-gradient(#021c36, #011a30);
+  /* colours sampled along the image's top and bottom edges, so the bands above and below blend in */
+  background:
+    linear-gradient(90deg, #011325, #001325, #001428, #011b31, #011e32, #012132, #002a3d, #012c3d, #012b3d) top / 100% 50% no-repeat,
+    linear-gradient(90deg, #000f27, #00122c, #011a32, #032339, #02293c, #012435, #011a2a, #011827, #012334) bottom / 100% 50% no-repeat;
 }
 
 .albie-media--pharmaguard img {
