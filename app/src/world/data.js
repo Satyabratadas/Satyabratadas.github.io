@@ -123,10 +123,10 @@ export const PROJECTS = [
   },
   {
     name: 'SummarIQ',
-    tag: 'NLP · Summarization',
+    tag: 'Research Papers · Equations',
     image: '/Project_images/SummarIQ.webp',
-    desc: 'LaTeX-aware scientific paper summarizer using T5/BART for section-wise summaries and equation explanations. Dockerized FastAPI backend with sub-1.4s latency and Prometheus/Grafana monitoring; 92%+ equation extraction accuracy over 200+ papers.',
-    stack: ['Transformers', 'T5/BART', 'FastAPI', 'Docker', 'Prometheus', 'Grafana'],
+    desc: 'Paste arXiv links to two optimizer papers, such as Adam and AdamW, and see how the update rule changed, with evidence for each match. It uses fixed rules, not an LLM, and says "not sure" instead of guessing. It finds all <b>121</b> differences across the 7 papers it was developed on. It also has a summarizer that links each sentence to its source. Prototype, not online yet.',
+    stack: ['Python', 'FastAPI', 'Gradio', 'LaTeX Parsing', 'arXiv', 'LLM APIs', 'Docker', 'GitHub Actions', 'Prometheus', 'Grafana'],
     link: ['GitHub', 'https://github.com/Satyabratadas/SummarIQ'],
   },
   {

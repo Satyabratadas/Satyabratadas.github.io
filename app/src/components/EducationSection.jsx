@@ -28,7 +28,7 @@ const EDUCATION_ITEMS = [
       '1st Place Overall & Best Open Source (MLH) at Gator Hack V (Albie: Meta Quest XR voice-driven AI agent boosting model accuracy to 82%).',
       'Winner, Solana Track at Gator Quant Hacks 2026 (Backfill: on-chain cryptographic auditability for quant backtests).',
       'Winner, NASA GeoEMERGE Data Hackathon (Intermediate Track – Data Analysis Recognition on GLOBE Observer mosquito habitat observations at Marston Science Library, UF).',
-      'Graduate curriculum centered on robust computer vision, sub-1.4s model serving, and resilient distributed AI pipelines.',
+      'Graduate curriculum centered on robust computer vision, model serving, and resilient distributed AI pipelines.',
     ],
     accentColor: '#38bdf8',
     logoBg: 'rgba(56, 189, 248, 0.12)',

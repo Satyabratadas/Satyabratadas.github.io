@@ -1943,7 +1943,7 @@ function App() {
                     />
                     <div className="project-card-placeholder">
                       <span className="project-placeholder-icon">Σ</span>
-                      <span>NLP · Summarization</span>
+                      <span>Research Papers · Equations</span>
                     </div>
                   </div>
                 </div>
@@ -1974,22 +1974,21 @@ function App() {
                       <span className="project-tooltip">View project on GitHub</span>
                     </div>
                   </div>
-                  <p className="project-meta">Math-Aware Research Paper Summarizer</p>
+                  <p className="project-meta">Equation Comparison for Research Papers · Prototype</p>
                   <p>
-                    LaTeX-aware scientific paper summarization system using T5/BART to generate section-wise summaries and equation
-                    explanations. FastAPI backend with Dockerized services achieving sub-1.4s response latency, with Prometheus/Grafana
-                    for monitoring. Custom LaTeX extraction pipeline over 200+ research papers with over 92% accuracy on equations,
-                    figures, and tables.
+                    Shows how the update rule changed between two optimizer papers, like Adam and AdamW, with evidence. No LLM: it
+                    says &ldquo;not sure&rdquo; instead of guessing.
                   </p>
                   <ul className="project-tags">
-                    <li>NLP</li>
-                    <li>Transformers</li>
-                    <li>T5/BART</li>
-                    <li>Scientific Document Processing</li>
+                    <li>Python</li>
                     <li>FastAPI</li>
+                    <li>Gradio</li>
+                    <li>LaTeX Parsing</li>
+                    <li>LLM APIs</li>
                     <li>Docker</li>
+                    <li>arXiv</li>
+                    <li>GitHub Actions</li>
                     <li>Prometheus/Grafana</li>
-                    <li>Model Monitoring</li>
                   </ul>
                 </div>
               </article>
