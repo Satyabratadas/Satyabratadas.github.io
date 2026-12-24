@@ -58,7 +58,7 @@ const projects = (focus) => `
       <div class="w-card-top"><b>${p.name}</b><span>${p.tag}</span></div>
       ${p.award ? `<p class="w-role">🏆 ${p.award}</p>` : ''}
       <p>${p.desc}</p>
-      ${p.role ? `<p><b>My role (team of 5):</b> ${p.role}</p>` : ''}
+      ${p.role ? `<p><b>My role (team of ${p.team}):</b> ${p.role}</p>` : ''}
       <div class="w-tags">${p.stack.map((s) => `<span>${s}</span>`).join('')}</div>
       <div class="w-actions">${(p.links ?? [p.link]).map(([l, h]) => ext(l, h)).join('')}</div>
     </div>`,

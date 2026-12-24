@@ -2426,6 +2426,21 @@ main {
   }
 }
 
+/* Artwork with text in it: show all of it instead of cropping */
+.albie-media--pharmaguard {
+  background: linear-gradient(#021c36, #011a30);
+}
+
+.albie-media--pharmaguard img {
+  object-fit: contain;
+}
+
+@media (max-width: 768px) {
+  .albie-media--pharmaguard {
+    aspect-ratio: 3 / 2;
+  }
+}
+
 /* Contact Section (Matching Authentic ojasvamishra.me layout & media_1790760929935.png) */
 .contact {
   padding: 60px 0 80px;
