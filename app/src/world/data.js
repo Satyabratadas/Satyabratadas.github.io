@@ -139,7 +139,7 @@ export const PROJECTS = [
     tag: 'AI Agent · Verified Fixes',
     image: '/Project_images/patchwarden.webp',
     desc: 'An agent that turns a production alert into one pull request, and only if it can prove the fix. It reproduces the failure in a fresh sandbox, writes a patch, and accepts it only when the failing test turns green, the original suite stays green and no protected test changed. <b>32</b> live runs on a demo app, <b>0</b> false positives. A person still reviews every pull request, and PatchWarden never merges.',
-    role: 'I wrote most of the repository.',
+    role: 'I led the agent and integration side: the Nemotron client, the repair loop and model ladder, the independent verifier, the orchestrator and the review-only pull request step. I also set up the hosting and ran the evaluation.',
     stack: ['Python', 'FastAPI', 'NVIDIA Nemotron', 'E2B Sandboxes', 'Tavily', 'GitHub API'],
     links: [['GitHub', 'https://github.com/AIForge10/patchwarden'], ['Live demo', 'https://p01--patchwarden-api--smbsdvp245v8.code.run/ui/'], ['Demo video', 'https://youtu.be/-sQQZBR6b8Q']],
   },

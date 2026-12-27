@@ -89,6 +89,17 @@ export default function ProjectDialog({ id, onClose }) {
           <SystemDiagram {...project.diagram} title={`How ${project.name} works`} />
         </section>
 
+        {project.built && (
+          <section className="pd-block">
+            <h3>What I built</h3>
+            <dl className="pd-built">
+              {project.built.map(([part, what]) => (
+                <div key={part}><dt>{part}</dt><dd>{what}</dd></div>
+              ))}
+            </dl>
+          </section>
+        )}
+
         {Demo && (
           <section className="pd-block">
             <h3>Try it</h3>

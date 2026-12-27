@@ -466,6 +466,11 @@ a.mode-card:hover .mode-go { transform: translateX(3px); }
 .pd-results dt { font: 700 1.35rem/1.2 var(--font-display); color: #fff; }
 .pd-results dd { margin: 5px 0 0; font-size: 0.89rem; line-height: 1.55; color: var(--text-soft); }
 
+.pd-built { display: grid; gap: 12px; margin: 0; max-width: 80ch; font-size: 0.92rem; line-height: 1.6; }
+.pd-built > div { display: grid; grid-template-columns: 132px 1fr; gap: 16px; }
+.pd-built dt { font-weight: 600; color: #f8fafc; }
+.pd-built dd { margin: 0; }
+@media (max-width: 600px) { .pd-built > div { grid-template-columns: 1fr; gap: 0; } }
 .pd-limits { margin: 0; padding-left: 20px; max-width: 72ch; font-size: 0.92rem; line-height: 1.6; }
 .pd-limits li + li { margin-top: 6px; }
 .pd-stack { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }

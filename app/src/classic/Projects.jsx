@@ -76,9 +76,9 @@ const FEATURED = [
     award: 'Open source',
     meta: 'Incident-Response Agent · Verified Fixes',
     body: [
-      <>An agent that turns a production alert into one pull request, and only if it can prove the fix. It reproduces the failure in a fresh sandbox, writes a patch, and accepts it only when the failing test turns green, the original suite stays green and no protected test changed. <strong>32</strong> live runs on a demo app, <strong>0</strong> false positives.</>,
+      <>An agent that turns a production alert into one pull request, and only if it can prove the fix. It reproduces the failure in a fresh sandbox, writes a patch, and accepts it only when the failing test turns green, the original suite stays green and no protected test changed. <strong>32</strong> live runs on a demo app, <strong>0</strong> false positives. A person still reviews every pull request, and PatchWarden never merges.</>,
     ],
-    role: <><strong>My role:</strong> I wrote most of the repository. A person still reviews every pull request, and PatchWarden never merges.</>,
+    role: <><strong>My role:</strong> I led the agent and integration side: the Nemotron client, the repair loop and model ladder, the independent verifier, the orchestrator and the review-only pull request step. I also set up the hosting and ran the evaluation.</>,
     tags: ['Python', 'FastAPI', 'NVIDIA Nemotron', 'E2B Sandboxes', 'Tavily', 'GitHub API'],
   },
 ]
