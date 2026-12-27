@@ -62,7 +62,7 @@ On phones and tablets, both modes have a joystick and buttons.
 |---|---|---|
 | **Albie** | Mixed-reality workspace for Meta Quest with a voice AI agent. 1st Place Overall and Best Open Source at Gator Hack V, team of 5 | [Devpost](https://devpost.com/software/albie) · [Code](https://github.com/builtbyd3v/Albie) |
 | **PharmaGuard** | Atlassian Forge app that turns drug shortage data into transfer plans between hospitals, team of 4 | [Devpost](https://devpost.com/software/pharmaguard-a9hxbf) · [Code](https://github.com/AIForge10/PharmaGuard) |
-| **SummarIQ** | Compares the update rules in two optimizer papers, with evidence for each match | [Code](https://github.com/Satyabratadas/SummarIQ) |
+| **SummarIQ** | Summarizes research papers with a source for each sentence, and shows how the equations of two optimizer papers differ | [Code](https://github.com/Satyabratadas/SummarIQ) |
 | **ShipSight AI** | Ship detection on satellite images with classical machine learning | [Code](https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images) |
 | **Intelligent Bistro** | Restaurant app with ordering by natural-language chat | [Code](https://github.com/Satyabratadas/intelligent-bistro) |
 | **ARC Facilities** | Enterprise iOS app for facility documents, with real-time sync | [App Store](https://apps.apple.com/in/app/arc-facilities-premier/id6739283887) |
