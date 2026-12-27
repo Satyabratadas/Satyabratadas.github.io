@@ -109,7 +109,7 @@ export const EXPERIENCE = [
   },
 ]
 
-// Same order as the classic site. The gallery in /quest/ has exactly eight frames.
+// Same order as the classic site. The gallery in /quest/ has exactly nine frames.
 export const PROJECTS = [
   {
     name: 'Albie',
@@ -135,12 +135,21 @@ export const PROJECTS = [
     links: [['Devpost', 'https://devpost.com/software/pharmaguard-a9hxbf'], ['GitHub', 'https://github.com/AIForge10/PharmaGuard']],
   },
   {
+    name: 'PatchWarden',
+    tag: 'AI Agent · Verified Fixes',
+    image: '/Project_images/patchwarden.webp',
+    desc: 'An agent that turns a production alert into one pull request, and only if it can prove the fix. It reproduces the failure in a fresh sandbox, writes a patch, and accepts it only when the failing test turns green, the original suite stays green and no protected test changed. <b>32</b> live runs on a demo app, <b>0</b> false positives. A person still reviews every pull request, and PatchWarden never merges.',
+    role: 'I wrote most of the repository.',
+    stack: ['Python', 'FastAPI', 'NVIDIA Nemotron', 'E2B Sandboxes', 'Tavily', 'GitHub API'],
+    links: [['GitHub', 'https://github.com/AIForge10/patchwarden'], ['Live demo', 'https://p01--patchwarden-api--smbsdvp245v8.code.run/ui/'], ['Demo video', 'https://youtu.be/-sQQZBR6b8Q']],
+  },
+  {
     name: 'SummarIQ',
     holo: 'summariq',
     tag: 'Research Papers · Equations',
     image: '/Project_images/SummarIQ.webp',
-    desc: 'Paste arXiv links to two optimizer papers, such as Adam and AdamW, and see how the update rule changed, with evidence for each match. It uses fixed rules, not an LLM, and says "not sure" instead of guessing. It finds all <b>121</b> differences across the 7 papers it was developed on. It also has a summarizer that links each sentence to its source. Prototype, not online yet.',
-    stack: ['Python', 'FastAPI', 'Gradio', 'LaTeX Parsing', 'arXiv', 'LLM APIs', 'Docker', 'GitHub Actions', 'Prometheus', 'Grafana'],
+    desc: 'A web app that helps researchers understand scientific papers, especially the math. Give it an arXiv link or a file and it writes a summary where each sentence links back to its source. It can also compare two papers: for optimizer papers like Adam and AdamW, fixed rules instead of an AI model show which parts of the equations changed, and unclear matches are marked "not sure". It finds all <b>121</b> differences across the 7 papers it was developed on. A working prototype, not online yet.',
+    stack: ['Python', 'FastAPI', 'React', 'TypeScript', 'LaTeX Parsing', 'LLM APIs', 'PostgreSQL', 'Docker', 'GitHub Actions', 'Prometheus', 'Grafana'],
     link: ['GitHub', 'https://github.com/Satyabratadas/SummarIQ'],
   },
   {

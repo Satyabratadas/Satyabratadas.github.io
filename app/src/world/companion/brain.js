@@ -8,7 +8,7 @@ export const INTRODUCTIONS = {
   projects: [
     ['albie', 'Albie lets an AI agent train models and edit CAD while you talk to it from a headset. You can look at one of its training runs.'],
     ['pharmaguard', 'PharmaGuard plans medicine transfers between hospitals during a shortage. Nothing moves until a pharmacist approves.'],
-    ['summariq', 'SummarIQ compares two optimizer papers and shows, line by line, how the update rule changed.'],
+    ['summariq', 'SummarIQ summarizes research papers and links each sentence to its source. Here it shows, line by line, how the math of two papers differs.'],
     ['shipsight', 'ShipSight AI finds ships in satellite pictures.'],
   ],
   hackathons: [

@@ -54,7 +54,7 @@ export function drawMath(g, tokens, x, y, size, ink, measure = false) {
 export default function summariq(kit) {
   return {
     accent: '#2dd4bf',
-    links: [['Demo video', 'https://youtu.be/uZSs3ksrZ98'], ...PAPERS.map((p) => [`${p.short} paper`, p.url])],
+    links: [['Video of the first version', 'https://youtu.be/uZSs3ksrZ98'], ...PAPERS.map((p) => [`${p.short} paper`, p.url])],
     fit: { r: 6.7, depth: 1.7, h: 8.1, yaw: 0, pitch: 0.05, maxYaw: 0.8 },
     base: 6.6,
     steps: [papers(kit), race(kit)],
