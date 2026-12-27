@@ -141,7 +141,36 @@ docs/screenshots/           before and after pictures
 
 - Hero character: assembled from CC0 assets by [Quaternius](https://quaternius.com)
 - Narrator's voice: rendered with Piper, voice `en_US-joe-medium`
-- Details: [`app/public/quest/CREDITS.txt`](app/public/quest/CREDITS.txt)
+- 3D keyboard and key sounds on the classic site: [Naresh Khatri's 3d-portfolio](https://github.com/Naresh-Khatri/3d-portfolio)
+- Full list: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+
+## Use this project
+
+This project is open source, and you are welcome to build your own portfolio from it.
+
+1. **Fork it.** Use the [Fork button](https://github.com/Satyabratadas/Satyabratadas.github.io/fork) instead of copying and pasting, so GitHub shows where the code came from.
+2. **Keep the licence.** Leave [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) in your copy. The MIT License requires its copyright notice in every copy or substantial part of the code, including a single feature you reuse.
+3. **Give credit.** Please add this line to your README or your site's footer:
+
+   ```markdown
+   Based on [Satyabrata Das's portfolio](https://github.com/Satyabratadas/Satyabratadas.github.io)
+   ```
+
+4. **Replace the personal content with your own.** My name, photo, resume, biography, work history and project write-ups are not covered by the MIT License. Please don't publish them as yours.
+
+| What to replace | Where |
+|---|---|
+| Content of the classic site | `app/src/App.jsx`, `app/src/data/`, `app/src/components/` |
+| Content of both 3D modes | `app/src/world/data.js`, `app/src/world/holo/` |
+| LeetCode and GitHub usernames | `app/src/App.jsx`, `app/src/world/live.js` |
+| Page titles and link previews | `app/index.html`, `app/world/index.html`, `app/quest/index.html` |
+| Photo, resume, project images and preview card | `app/public/` |
+
+Copying the code without its copyright notice breaks the licence.
+
+## License
+
+The code is available under the [MIT License](LICENSE), Copyright (c) 2026 Satyabrata Das. Third-party material keeps its own licence, and personal content is not included. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Contact
 
