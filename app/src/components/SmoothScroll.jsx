@@ -32,6 +32,9 @@ export default function SmoothScroll({ children }) {
           const el = document.querySelector(id);
           if (el) {
             e.preventDefault();
+            // Cancelling the click also cancels the URL change, so record the section here:
+            // Back then returns to the previous one, and the address can be copied or reloaded
+            if (window.location.hash !== id) window.history.pushState(null, '', id);
             // Measured from the real scroll position: Lenis's own can lag a frame behind a native jump
             lenis.scrollTo(el.getBoundingClientRect().top + window.scrollY - 70, {
               duration: 1.2,
@@ -50,9 +53,18 @@ export default function SmoothScroll({ children }) {
 
     document.addEventListener('click', handleAnchorClick);
 
+    // Back and Forward: the browser restores the position itself, but a smooth scroll
+    // still in flight would carry the page past it, so drop that scroll
+    const handlePopState = () => {
+      lenis.stop();
+      lenis.start();
+    };
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       cancelAnimationFrame(animationFrameId);
       document.removeEventListener('click', handleAnchorClick);
+      window.removeEventListener('popstate', handlePopState);
       lenis.destroy();
       lenisRef.current = null;
       window.lenis = null;

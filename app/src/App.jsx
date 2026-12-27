@@ -167,9 +167,11 @@ function App() {
   useEffect(() => {
     if (window.location.hash) {
       const scrollToHash = () => {
-        const el = document.querySelector(window.location.hash);
+        // By id: a hash such as #/x is not a valid selector and would throw
+        const el = document.getElementById(window.location.hash.slice(1));
         if (el) {
-          window.scrollTo(0, el.offsetTop);
+          // Measured from the page, since cards sit inside positioned sections; 70 clears the header
+          window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 70);
         }
       };
       scrollToHash();
