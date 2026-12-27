@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import SectionHeader from './SectionHeader';
-import { BookOpen, MapPin, Trophy, ChevronDown, ChevronUp, GraduationCap } from 'lucide-react';
+import { BookOpen, MapPin, Trophy, ChevronDown, GraduationCap } from 'lucide-react';
 
 const EDUCATION_ITEMS = [
   {
@@ -65,7 +65,7 @@ const EDUCATION_ITEMS = [
   },
 ];
 
-export default function EducationSection({ educationRef, leetSolved }) {
+export default function EducationSection({ leetSolved }) {
   const [expandedId, setExpandedId] = useState(1); // Keep first open by default like Sagar's site
 
   const toggleAccordion = (id) => {
@@ -73,7 +73,7 @@ export default function EducationSection({ educationRef, leetSolved }) {
   };
 
   return (
-    <section id="education" ref={educationRef} className="sagar-education-section" style={{ position: 'relative', width: '100%', maxWidth: '1400px', margin: '0 auto', padding: '96px 0' }}>
+    <section id="education" className="sagar-education-section" style={{ position: 'relative', width: '100%', maxWidth: '1400px', margin: '0 auto', padding: '96px 0' }}>
       {/* Sagar Gupta Section Header with Sitting Mascot on the Rule Line */}
       <SectionHeader
         number="02"
@@ -85,7 +85,7 @@ export default function EducationSection({ educationRef, leetSolved }) {
       />
 
       {/* Timeline & Cards Layout */}
-      <div className="sagar-edu-timeline" style={{ marginTop: '48px', position: 'relative' }}>
+      <div className="sagar-edu-timeline progress-rail" style={{ marginTop: '48px', position: 'relative' }}>
         {EDUCATION_ITEMS.map((item, idx) => {
           const isExpanded = expandedId === item.id;
           const isLast = idx === EDUCATION_ITEMS.length - 1;
@@ -115,20 +115,7 @@ export default function EducationSection({ educationRef, leetSolved }) {
                 }}
               >
                 {/* Connecting Vertical Timeline Line */}
-                {!isLast && (
-                  <div
-                    aria-hidden="true"
-                    className="sagar-edu-line"
-                    style={{
-                      position: 'absolute',
-                      right: '-1px',
-                      top: '26px',
-                      bottom: '-52px',
-                      width: '2px',
-                      background: 'linear-gradient(180deg, rgba(56, 189, 248, 0.5) 0%, rgba(56, 189, 248, 0.1) 80%, transparent 100%)',
-                    }}
-                  />
-                )}
+                {!isLast && <div aria-hidden="true" className="sagar-edu-line" />}
 
                 {/* Timeline Circle Node */}
                 <div
@@ -163,7 +150,7 @@ export default function EducationSection({ educationRef, leetSolved }) {
                   style={{
                     fontFamily: "var(--font-mono, 'JetBrains Mono')",
                     fontSize: '0.8rem',
-                    color: '#64748b',
+                    color: '#94a3b8',
                     marginTop: '2px',
                   }}
                 >
@@ -174,7 +161,7 @@ export default function EducationSection({ educationRef, leetSolved }) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
-                    color: '#64748b',
+                    color: '#94a3b8',
                     fontSize: '0.78rem',
                     marginTop: '12px',
                   }}
@@ -254,12 +241,12 @@ export default function EducationSection({ educationRef, leetSolved }) {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '6px',
-                          color: '#64748b',
+                          color: '#94a3b8',
                           fontSize: '0.82rem',
                           marginTop: '4px',
                         }}
                       >
-                        <BookOpen size={13} color="#64748b" />
+                        <BookOpen size={13} color="#94a3b8" />
                         <span>{item.department}</span>
                       </div>
                     </div>
@@ -294,7 +281,7 @@ export default function EducationSection({ educationRef, leetSolved }) {
                         {item.cgpa}
                       </span>
                       {item.cgpaScale && (
-                        <span style={{ fontSize: '0.65rem', color: '#64748b', marginTop: '2px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        <span style={{ fontSize: '0.65rem', color: '#94a3b8', marginTop: '2px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                           {item.cgpaScale}
                         </span>
                       )}
@@ -353,38 +340,22 @@ export default function EducationSection({ educationRef, leetSolved }) {
                         transition: 'background 0.2s ease',
                       }}
                       aria-expanded={isExpanded}
+                      aria-controls={`edu-${item.id}`}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Trophy size={16} color="#f59e0b" />
                         <span>{item.achievements.length} key achievements</span>
                       </div>
-                      {isExpanded ? <ChevronUp size={16} color="#94a3b8" /> : <ChevronDown size={16} color="#94a3b8" />}
+                      <ChevronDown className={`edu-chevron ${isExpanded ? 'is-open' : ''}`} size={16} color="#94a3b8" aria-hidden="true" />
                     </button>
 
-                    {isExpanded && (
-                      <ul
-                        style={{
-                          margin: '12px 0 0',
-                          paddingLeft: '20px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '8px',
-                        }}
-                      >
+                    <div id={`edu-${item.id}`} className={`edu-fold ${isExpanded ? 'is-open' : ''}`} inert={!isExpanded}>
+                      <ul>
                         {item.achievements.map((ach, aIdx) => (
-                          <li
-                            key={aIdx}
-                            style={{
-                              fontSize: '0.86rem',
-                              lineHeight: 1.6,
-                              color: '#cbd5e1',
-                            }}
-                          >
-                            {ach.replace('{leetSolved}', leetSolved)}
-                          </li>
+                          <li key={aIdx}>{ach.replace('{leetSolved}', leetSolved)}</li>
                         ))}
                       </ul>
-                    )}
+                    </div>
                   </div>
                 )}
               </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * Animated "neural constellation" background for the classic site.
@@ -6,6 +6,8 @@ import React, { useEffect, useRef } from 'react';
  * - nearby nodes link up; signal pulses hop node-to-node like a firing network
  * - cursor acts as a lens (links to the cursor, gentle repel, soft spotlight)
  * - click sends a ripple through the field
+ * - in the hero, a few points are followed like tracked features: corner brackets, an id, the live position,
+ *   coordinate ticks along the edges and a slow scan line
  * - tint follows the section you're reading; dimmed below the hero so text stays readable
  * Respects prefers-reduced-motion (static frame) and pauses when the tab is hidden.
  */
@@ -46,6 +48,10 @@ export default function NeuralField() {
     let target = SECTION_TINT.home;
     let lastSectionCheck = 0;
     let lastPulse = 0;
+    let home = true;
+    let cv = 1; // how visible the hero's vision details are
+    let tracks = [];
+    let lastTrack = -Infinity;
     let lastNow = performance.now();
 
     const LINK = () => (W < 700 ? 95 : 140);
@@ -84,6 +90,8 @@ export default function NeuralField() {
       seed();
       // pulses point at node indices; the old field is gone, so drop them
       pulses.length = 0;
+      tracks = [];
+      lastTrack = -Infinity;
     }
 
     function pickSection(now) {
@@ -96,6 +104,7 @@ export default function NeuralField() {
         const r = el.getBoundingClientRect();
         if (r.top <= mid && r.bottom >= mid) {
           target = SECTION_TINT[id];
+          home = id === 'home';
           canvas.style.opacity = id === 'home' ? 1 : CONTENT_OPACITY;
           return;
         }
@@ -124,6 +133,67 @@ export default function NeuralField() {
       const nb = neighbours(i);
       if (!nb.length) return;
       pulses.push({ a: i, b: nb[Math.floor(Math.random() * nb.length)], t: 0, hops: 0 });
+    }
+
+    // Keeps the points nearest the cursor. Without a cursor it settles on points beside the headline.
+    function pickTracks(now) {
+      if (now - lastTrack < (mouse.active ? 260 : 2600)) return;
+      lastTrack = now;
+      const want = W < 700 ? 2 : 4;
+      const near = nodes
+        .map((n, i) => ({ i, n }))
+        .filter(({ n }) => n.z > 0.5 && n.py > 90 && n.py < H - 40 && n.px > 90 && n.px < W - 170)
+        .filter(({ n }) => mouse.active || Math.abs(n.px - W / 2) > Math.min(460, W * 0.34))
+        .map(({ i, n }) => ({ i, d: mouse.active ? Math.hypot(n.px - mouse.sx, n.py - mouse.sy) : Math.random() }))
+        .filter(({ d }) => !mouse.active || d < 260)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, want)
+        .map(({ i }) => i);
+      for (const i of near) if (!tracks.some((t) => t.i === i)) tracks.push({ i, life: reduced ? 1 : 0 });
+      for (const t of tracks) t.keep = near.includes(t.i);
+    }
+
+    function drawVision(now, dt) {
+      cv += ((home ? 1 : 0) - cv) * (reduced ? 1 : 1 - Math.exp(-dt * 4));
+      if (cv < 0.02) return;
+      ctx.font = '10px "JetBrains Mono", ui-monospace, monospace';
+      ctx.lineWidth = 1;
+
+      // image coordinates along the top and left edges
+      ctx.fillStyle = rgba(tint, 0.2 * cv);
+      for (let x = 100; x < W; x += 100) ctx.fillRect(x, 64, 1, x % 500 ? 4 : 8);
+      for (let y = 100; y < H; y += 100) ctx.fillRect(0, y, y % 500 ? 4 : 8, 1);
+
+      if (!reduced) {
+        const y = ((now * 0.055) % (H + 500)) - 60;
+        const g = ctx.createLinearGradient(0, y - 60, 0, y);
+        g.addColorStop(0, rgba(tint, 0));
+        g.addColorStop(1, rgba(tint, 0.05 * cv));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, y - 60, W, 60);
+        ctx.fillStyle = rgba(tint, 0.16 * cv);
+        ctx.fillRect(0, y, W, 1);
+      }
+
+      pickTracks(now);
+      tracks = tracks.filter((t) => t.keep || t.life > 0.03);
+      for (const t of tracks) {
+        if (!reduced) t.life += ((t.keep ? 1 : 0) - t.life) * (1 - Math.exp(-dt * 6));
+        const n = nodes[t.i];
+        const a = t.life * cv;
+        const s = 9 + (1 - t.life) * 10; // the brackets close in on the point
+        const c = 4;
+        ctx.strokeStyle = rgba(tint, 0.75 * a);
+        ctx.beginPath();
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          ctx.moveTo(n.px + sx * s, n.py + sy * (s - c));
+          ctx.lineTo(n.px + sx * s, n.py + sy * s);
+          ctx.lineTo(n.px + sx * (s - c), n.py + sy * s);
+        }
+        ctx.stroke();
+        ctx.fillStyle = rgba([148, 163, 184], 0.8 * a);
+        ctx.fillText(`#${String(t.i).padStart(2, '0')}  ${Math.round(n.px)}, ${Math.round(n.py)}`, n.px + s + 6, n.py + 3.5);
+      }
     }
 
     function frame(now) {
@@ -247,6 +317,8 @@ export default function NeuralField() {
           ctx.fill();
         }
       }
+
+      drawVision(now, dt);
 
       if (!reduced) {
         // signal pulses hopping along links

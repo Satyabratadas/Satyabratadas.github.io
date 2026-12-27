@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export default function HighlightCard({ icon: Icon, color, title, body, isMobile }) {
   const [hovered, setHovered] = useState(false);
@@ -60,7 +60,7 @@ export default function HighlightCard({ icon: Icon, color, title, body, isMobile
 
       <div style={{ flex: 1, minWidth: 0 }}>
         {title && (
-          <h4
+          <h3
             style={{
               fontFamily: "var(--font-display, 'Bricolage Grotesque')",
               fontSize: '14.5px',
@@ -70,7 +70,7 @@ export default function HighlightCard({ icon: Icon, color, title, body, isMobile
             }}
           >
             {title}
-          </h4>
+          </h3>
         )}
         <p
           style={{

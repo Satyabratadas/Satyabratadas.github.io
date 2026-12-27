@@ -1,64 +1,58 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+
+function shouldPlay() {
+  if (window.location.hash || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  try {
+    return !sessionStorage.getItem('portfolio_intro_seen');
+  } catch {
+    return true;
+  }
+}
 
 /**
  * Sagar Gupta style opening curtain:
  * Satyabrata Das is signed on in the Yellowtail cursive script face (stroke draw, then fill),
  * then the curtain slides up smoothly out of view.
  */
-export default function IntroSplash({ onFinish }) {
-  const [visible, setVisible] = useState(true);
-  const [isReady, setIsReady] = useState(false);
+export default function IntroSplash() {
+  const [visible, setVisible] = useState(shouldPlay);
   const [isLifting, setIsLifting] = useState(false);
 
   useEffect(() => {
-    // Check if session already saw splash
-    const seen = sessionStorage.getItem('portfolio_intro_seen');
-    if (seen || window.location.hash) {
-      setVisible(false);
-      onFinish?.();
-      return;
-    }
+    if (!visible) return;
+    const root = document.documentElement;
+    let done = 0;
+    root.classList.add('intro-playing');
 
-    const timer = setTimeout(() => {
-      setIsReady(true);
-    }, 150);
-
-    const liftTimer = setTimeout(() => {
-      handleLeave();
-    }, 2200);
-
-    const handleSkip = () => {
-      handleLeave();
+    const leave = () => {
+      if (done) return;
+      setIsLifting(true);
+      root.classList.remove('intro-playing');
+      try {
+        sessionStorage.setItem('portfolio_intro_seen', 'true');
+      } catch {
+        // private mode: the curtain simply plays again next time
+      }
+      done = setTimeout(() => setVisible(false), 700);
     };
-
-    window.addEventListener('pointerdown', handleSkip, { once: true, passive: true });
-    window.addEventListener('keydown', handleSkip, { once: true, passive: true });
-    window.addEventListener('wheel', handleSkip, { once: true, passive: true });
+    const timer = setTimeout(leave, 1250);
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    events.forEach((name) => window.addEventListener(name, leave, { once: true, passive: true }));
 
     return () => {
       clearTimeout(timer);
-      clearTimeout(liftTimer);
-      window.removeEventListener('pointerdown', handleSkip);
-      window.removeEventListener('keydown', handleSkip);
-      window.removeEventListener('wheel', handleSkip);
+      clearTimeout(done);
+      root.classList.remove('intro-playing');
+      events.forEach((name) => window.removeEventListener(name, leave));
     };
-  }, []);
-
-  const handleLeave = () => {
-    setIsLifting(true);
-    sessionStorage.setItem('portfolio_intro_seen', 'true');
-    setTimeout(() => {
-      setVisible(false);
-      onFinish?.();
-    }, 850);
-  };
+  }, [visible]);
 
   if (!visible) return null;
 
   return (
     <div
       aria-hidden="true"
-      className={`intro-splash ${isReady ? 'intro-splash--ready' : ''}`}
+      className="intro-splash"
       style={{
         position: 'fixed',
         inset: 0,
@@ -70,7 +64,7 @@ export default function IntroSplash({ onFinish }) {
         padding: '0 24px',
         background: '#0b1012',
         borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-        transition: 'transform 0.85s cubic-bezier(0.16, 1, 0.3, 1)',
+        transition: 'transform 0.7s cubic-bezier(0.16, 1, 0.3, 1)',
         transform: isLifting ? 'translateY(-100%)' : 'translateY(0)',
         pointerEvents: isLifting ? 'none' : 'auto',
       }}
@@ -94,7 +88,6 @@ export default function IntroSplash({ onFinish }) {
             fontSize: '136px',
             fontWeight: 400,
             fill: '#f4f6f7',
-            fillOpacity: 0,
             stroke: '#f4f6f7',
             strokeWidth: '1.6px',
             strokeLinecap: 'round',
@@ -111,9 +104,6 @@ export default function IntroSplash({ onFinish }) {
           textTransform: 'uppercase',
           color: '#8a97a0',
           marginTop: '6px',
-          opacity: isReady ? 1 : 0,
-          transform: isReady ? 'translateY(0)' : 'translateY(8px)',
-          transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1) 1.1s',
         }}
       >
         Machine Learning Engineer

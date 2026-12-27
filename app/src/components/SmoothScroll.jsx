@@ -32,7 +32,17 @@ export default function SmoothScroll({ children }) {
           const el = document.querySelector(id);
           if (el) {
             e.preventDefault();
-            lenis.scrollTo(el, { offset: -70, duration: 1.2 });
+            // Measured from the real scroll position: Lenis's own can lag a frame behind a native jump
+            lenis.scrollTo(el.getBoundingClientRect().top + window.scrollY - 70, {
+              duration: 1.2,
+              immediate: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+              onComplete: () => {
+                // A card reached from a skill or from the hero shows which one it is
+                if (!el.matches('.timeline-item, .project-card, .hack-card')) return;
+                el.classList.add('is-found');
+                setTimeout(() => el.classList.remove('is-found'), 1900);
+              },
+            });
           }
         }
       }

@@ -1,36 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 export default function ScrollProgress() {
-  const [progress, setProgress] = useState(0);
+  const ref = useRef(null);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (totalHeight <= 0) return;
-      const currentScroll = window.scrollY;
-      setProgress(Math.min(100, Math.max(0, (currentScroll / totalHeight) * 100)));
+    let frame = 0;
+    const draw = () => {
+      frame = 0;
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      const done = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+      ref.current.style.transform = `scaleX(${done})`;
     };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => {
+      frame ||= requestAnimationFrame(draw);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: `${progress}%`,
-        height: '2.5px',
-        background: 'linear-gradient(90deg, #2563eb, #38bdf8)',
-        zIndex: 9990,
-        pointerEvents: 'none',
-        transition: 'width 0.1s linear',
-        boxShadow: '0 0 10px rgba(56, 189, 248, 0.5)',
-      }}
-    />
-  );
+  return <div ref={ref} className="scroll-progress" aria-hidden="true" />;
 }
-

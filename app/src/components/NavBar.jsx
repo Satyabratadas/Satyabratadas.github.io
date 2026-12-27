@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Menu, X, ArrowDownRight, Gamepad2, Landmark } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Menu, X } from 'lucide-react';
+import ModeSwitcher, { ModeLinks } from '../classic/ModeSwitcher';
 
 export default function NavBar({ isNavOpen, setIsNavOpen }) {
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
   useEffect(() => {
-    const handleScroll = () => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
       setScrolled(window.scrollY > 20);
 
       // Determine active section
@@ -23,9 +26,22 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
       }
     };
 
+    const handleScroll = () => {
+      frame ||= requestAnimationFrame(read);
+    };
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!isNavOpen) return;
+    const onKey = (e) => e.key === 'Escape' && setIsNavOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isNavOpen, setIsNavOpen]);
 
   const navItems = [
     { label: 'About', href: '#about', id: 'about' },
@@ -88,16 +104,15 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
             transition: 'border-color 0.2s ease, background 0.2s ease',
           }}
           className="sagar-brand-btn"
-          aria-label="Go to top"
         >
-          <span style={{ color: '#38bdf8', fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>&lt;</span>
+          <span aria-hidden="true" style={{ color: '#38bdf8', fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>&lt;</span>
           <span>Satyabrata</span>
-          <span style={{ color: '#38bdf8', fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>/&gt;</span>
+          <span aria-hidden="true" style={{ color: '#38bdf8', fontFamily: "'JetBrains Mono', monospace", fontWeight: 700 }}>/&gt;</span>
         </a>
 
         {/* Desktop Links + Quick Palette + Contact Pill */}
-        <div className="sagar-desktop-nav-cluster" style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
-          <div className="sagar-desktop-nav-links" style={{ display: 'flex', alignItems: 'center', gap: '22px' }}>
+        <div className="nav-cluster">
+          <div className="sagar-desktop-nav-links sagar-desktop-nav-cluster" style={{ display: 'flex', alignItems: 'center', gap: '22px' }}>
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -105,6 +120,7 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
                   key={item.id}
                   href={item.href}
                   className={`sagar-nav-link-item ${isActive ? 'is-active' : ''}`}
+                  aria-current={isActive ? 'location' : undefined}
                   style={{
                     fontFamily: "var(--font-body, 'Inter')",
                     fontSize: '13.5px',
@@ -134,13 +150,11 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
             })}
           </div>
 
-          <a href="/quest/" className="nav-game-pill nav-quest-pill" title="Explore the portfolio on foot: an ancient valley of temples">
-            <Landmark size={16} aria-hidden="true" /> Play Quest
-          </a>
+          <ModeSwitcher />
 
           <a
             href="#contact"
-            className="btn-pill"
+            className="btn-pill sagar-desktop-nav-cluster"
             style={{
               fontSize: '13px',
               minHeight: '38px',
@@ -161,15 +175,14 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
           </a>
         </div>
 
-        <a href="/quest/" className="nav-game-pill nav-game-pill--mobile nav-quest-pill" title="Play the ancient quest">
-          <Landmark size={16} aria-hidden="true" /> Quest
-        </a>
         {/* Mobile menu toggle */}
         <button
           type="button"
           onClick={() => setIsNavOpen(!isNavOpen)}
           className="sagar-mobile-menu-btn"
           aria-label={isNavOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={isNavOpen}
+          aria-controls="phone-menu"
           style={{
             display: 'none',
             alignItems: 'center',
@@ -207,6 +220,8 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
       {/* Mobile dropdown */}
       {isNavOpen && (
         <div
+          id="phone-menu"
+          data-lenis-prevent
           style={{
             position: 'absolute',
             top: '64px',
@@ -242,17 +257,12 @@ export default function NavBar({ isNavOpen, setIsNavOpen }) {
               }}
             >
               <span>{item.label}</span>
-              <span style={{ fontFamily: 'monospace', fontSize: '11px', color: '#60a5fa' }}>
+              <span aria-hidden="true" style={{ fontFamily: 'monospace', fontSize: '11px', color: '#60a5fa' }}>
                 {`0${index + 1} /`}
               </span>
             </a>
           ))}
-          <a href="/quest/" className="nav-game-pill nav-game-pill--menu nav-quest-pill">
-            <Landmark size={17} aria-hidden="true" /> Play the ancient quest
-          </a>
-          <a href="/world/" className="nav-world-link">
-            <Gamepad2 size={15} aria-hidden="true" /> Or drive the 3D rover world
-          </a>
+          <ModeLinks />
           <a
             href="#contact"
             onClick={() => setIsNavOpen(false)}

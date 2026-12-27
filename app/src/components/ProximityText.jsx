@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
  * ProximityText: Each character's variable font weight swells
@@ -11,44 +11,56 @@ export default function ProximityText({ text, accentWord }) {
     const el = containerRef.current;
     if (!el) return;
 
-    const chars = el.querySelectorAll('.prox-char');
+    if (!window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+
+    const chars = [...el.querySelectorAll('.prox-char')];
     const radius = 130;
+    let centers = null; // read once, and again after a scroll or resize
+    let frame = 0;
+    let mouse = { x: -999, y: -999 };
 
-    const handleMouseMove = (e) => {
-      const mouseX = e.clientX;
-      const mouseY = e.clientY;
+    const rest = (charEl) => {
+      charEl.style.fontVariationSettings = `'wght' 680`;
+      charEl.style.color = '';
+    };
 
-      chars.forEach((charEl) => {
-        const rect = charEl.getBoundingClientRect();
-        const charCenterX = rect.left + rect.width / 2;
-        const charCenterY = rect.top + rect.height / 2;
-
-        const dist = Math.hypot(mouseX - charCenterX, mouseY - charCenterY);
-
+    const draw = () => {
+      frame = 0;
+      centers ??= chars.map((c) => {
+        const r = c.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      chars.forEach((charEl, i) => {
+        const dist = Math.hypot(mouse.x - centers[i].x, mouse.y - centers[i].y);
         if (dist < radius) {
+          // Scale weight from 680 to 880
           const intensity = 1 - dist / radius;
-          // Scale weight from 680 to 860
-          const weight = Math.round(680 + intensity * intensity * 200);
-          charEl.style.fontVariationSettings = `'wght' ${weight}`;
+          charEl.style.fontVariationSettings = `'wght' ${Math.round(680 + intensity * intensity * 200)}`;
           charEl.style.color = '#ffffff';
-        } else {
-          charEl.style.fontVariationSettings = `'wght' 680`;
-          charEl.style.color = '';
+        } else if (charEl.style.color) {
+          rest(charEl);
         }
       });
     };
 
-    const handleMouseLeave = () => {
-      chars.forEach((charEl) => {
-        charEl.style.fontVariationSettings = `'wght' 680`;
-        charEl.style.color = '';
-      });
+    const handleMouseMove = (e) => {
+      mouse = { x: e.clientX, y: e.clientY };
+      frame ||= requestAnimationFrame(draw);
     };
+    const forget = () => {
+      centers = null;
+    };
+    const handleMouseLeave = () => chars.forEach(rest);
 
+    window.addEventListener('scroll', forget, { passive: true });
+    window.addEventListener('resize', forget);
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     document.addEventListener('mouseleave', handleMouseLeave);
 
     return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', forget);
+      window.removeEventListener('resize', forget);
       window.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
     };
@@ -56,18 +68,19 @@ export default function ProximityText({ text, accentWord }) {
 
   return (
     <span ref={containerRef} className="proximity-text-wrapper">
+      <span className="sr-only">{text}</span>
       {text.split(' ').map((word, wordIdx) => {
         const isAccent = accentWord && word.toLowerCase().includes(accentWord.toLowerCase());
         if (isAccent) {
           return (
-            <span key={wordIdx} className="accent-serif" style={{ marginRight: '0.28em' }}>
+            <span key={wordIdx} aria-hidden="true" className="hero-word accent-serif" style={{ '--w': wordIdx, marginRight: '0.28em' }}>
               {word}{' '}
             </span>
           );
         }
 
         return (
-          <span key={wordIdx} style={{ display: 'inline-block', whiteSpace: 'nowrap', marginRight: '0.28em' }}>
+          <span key={wordIdx} aria-hidden="true" className="hero-word" style={{ '--w': wordIdx, display: 'inline-block', whiteSpace: 'nowrap', marginRight: '0.28em' }}>
             {word.split('').map((char, charIdx) => (
               <span
                 key={charIdx}

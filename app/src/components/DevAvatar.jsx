@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 const devicon = (path) => `https://cdn.jsdelivr.net/gh/devicons/devicon/icons/${path}.svg`;
 
@@ -17,38 +17,40 @@ const ORBIT_ITEMS = [
 
 export default function DevAvatar() {
   const containerRef = useRef(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0, rotate: 0 });
-  const [isHovered, setIsHovered] = useState(false);
   const radius = 135; // px from center
 
+  // The photo leans towards the pointer. Written as CSS variables, so React never re-renders for it.
   useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-
-      const deltaX = (e.clientX - centerX) / (window.innerWidth / 2);
-      const deltaY = (e.clientY - centerY) / (window.innerHeight / 2);
-
-      // Subtle tilt max 6px / 4deg
-      setTilt({
-        x: Math.max(-6, Math.min(6, deltaX * 8)),
-        y: Math.max(-6, Math.min(6, deltaY * 8)),
-        rotate: Math.max(-4, Math.min(4, deltaX * 5)),
-      });
+    if (!window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+    const el = containerRef.current;
+    let frame = 0;
+    let mouse = null;
+    const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+    const draw = () => {
+      frame = 0;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+      const dx = (mouse.x - rect.left - rect.width / 2) / (window.innerWidth / 2);
+      const dy = (mouse.y - rect.top - rect.height / 2) / (window.innerHeight / 2);
+      el.style.setProperty('--lean-x', `${clamp(dx * 8, 6).toFixed(2)}px`);
+      el.style.setProperty('--lean-y', `${clamp(dy * 8, 6).toFixed(2)}px`);
+      el.style.setProperty('--lean-r', `${clamp(dx * 5, 4).toFixed(2)}deg`);
     };
-
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    const onMove = (e) => {
+      mouse = { x: e.clientX, y: e.clientY };
+      frame ||= requestAnimationFrame(draw);
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('mousemove', onMove);
+    };
   }, []);
 
   return (
     <div
       ref={containerRef}
       className="sagar-avatar-container"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
       {/* Dashed circular orbit track */}
       <svg
@@ -79,17 +81,10 @@ export default function DevAvatar() {
       {/* Center Developer Portrait with Pointer Look tracking & Glint */}
       <div
         className="sagar-center-avatar-wrapper"
-        style={{
-          transform: `translate(${tilt.x}px, ${tilt.y}px) rotate(${tilt.rotate}deg) ${isHovered ? 'scale(1.04)' : 'scale(1)'}`,
-          transition: 'transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease',
-          boxShadow: isHovered
-            ? '0 0 40px rgba(56, 189, 248, 0.4), 0 0 80px rgba(37, 99, 235, 0.2)'
-            : '0 0 25px rgba(37, 99, 235, 0.25)',
-        }}
       >
         <div className="sagar-avatar-glow" />
         <img
-          src="/profile_pic.jpeg"
+          src="/profile_pic_300.webp"
           alt="Satyabrata Das"
           className="sagar-center-avatar sagar-face"
           width={150}
@@ -99,7 +94,7 @@ export default function DevAvatar() {
 
         {/* Sweep glint on hover */}
         <span
-          className={`avatar-glint-sweep ${isHovered ? 'is-active' : ''}`}
+          className="avatar-glint-sweep"
           aria-hidden="true"
         />
       </div>
