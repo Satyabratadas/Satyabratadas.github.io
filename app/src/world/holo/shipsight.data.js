@@ -1,11 +1,14 @@
 // Settings and recorded results from https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images:
-// detect_ships_in_scene() in test.ipynb, results_reports/training_results_isomap.csv and
-// results_reports/test_results_isomap.csv (row RF_isomap).
+// detect_ships_in_scene() in test.ipynb, results_reports/training_results_isomap.csv,
+// results_reports/test_results_pca.csv (row RF_pca) and test_results_isomap.csv (row RF_isomap).
 export const PATCH = 80 // pixels
 export const STRIDE = 40
 export const PIPELINE = { values: PATCH * PATCH * 3, neighbours: 5, components: 10, trees: 100, depth: 20 }
-export const TEST = { patches: 800, accuracy: 0.9425 }
+/** Random forest with PCA, the most accurate of the 12 combinations. */
+export const TEST = { patches: 800, accuracy: 0.96875 }
 TEST.right = Math.round(TEST.patches * TEST.accuracy)
+/** Random forest with Isomap, the model that scans whole scenes, on the same patches. */
+export const SCANNER = { accuracy: 0.9425, right: Math.round(TEST.patches * 0.9425) }
 
 /** The drawn sea for this demo, in pixels. Ships are placed by hand; nothing here is model output. */
 export const SCENE = { w: 960, h: 560 }

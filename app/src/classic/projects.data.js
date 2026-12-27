@@ -123,9 +123,9 @@ export const PROJECTS = {
       'Three classifiers were trained on 80 by 80 pixel patches, each on raw pixels and after PCA, Isomap and LLE. To search a whole scene, a window slides across it and the chosen model judges each patch.',
     mine: 'My own course project: the experiments, the evaluation and the scene scanner.',
     results: [
-      ['94.25%', 'of 800 test patches classified correctly by Random Forest with Isomap, the model used on scenes'],
+      ['96.88%', 'of 800 test patches classified correctly by Random Forest with PCA, the most accurate combination'],
+      ['94.25%', 'by Random Forest with Isomap, the model used on full scenes'],
       ['3 × 4', 'classifiers and feature sets compared'],
-      ['19,200 → 10', 'numbers per patch after Isomap'],
     ],
     stack: ['Python', 'Scikit-learn', 'Random Forest', 'Logistic Regression', 'Linear SVM', 'PCA', 'Isomap', 'LLE', 'NumPy'],
     links: [['GitHub', 'https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images']],

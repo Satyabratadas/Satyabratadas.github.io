@@ -157,7 +157,7 @@ export const PROJECTS = [
     holo: 'shipsight',
     tag: 'ML · Satellite CV',
     image: '/Project_images/Ship_detection.webp',
-    desc: 'Ship detection on satellite imagery comparing Logistic Regression, Random Forest and Linear SVM with and without dimensionality reduction (PCA, Isomap, LLE). Best model (Random Forest + Isomap) drives scene-level ship localization.',
+    desc: 'Ship detection on satellite imagery comparing Logistic Regression, Random Forest and Linear SVM with and without dimensionality reduction (PCA, Isomap, LLE). Random Forest + PCA was the most accurate, <b>96.88%</b> on test patches. Random Forest + Isomap scans the full scenes.',
     stack: ['Random Forest', 'Linear SVM', 'PCA', 'Isomap', 'LLE'],
     link: ['GitHub', 'https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images'],
   },

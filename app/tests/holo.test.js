@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { ALERTS, CONFUSION, EPOCHS, TOTAL_PARAMS, best, classSummary } from '../src/world/holo/albie.data.js'
 import { HOSPITALS, PLAN, dayText, daysLeft, emptyOn, status, unitsOn } from '../src/world/holo/pharmaguard.data.js'
 import { STEPS, descend, largestGap } from '../src/world/holo/summariq.data.js'
-import { SCENE, SHIPS, TEST, boxOf, covers, windows } from '../src/world/holo/shipsight.data.js'
+import { SCANNER, SCENE, SHIPS, TEST, boxOf, covers, windows } from '../src/world/holo/shipsight.data.js'
 import { Axis, BallTracker, FPS, Juggler, MAX_LOST } from '../src/world/holo/juggleiq.data.js'
 import { JOINTS, RepCounter, SET_SECONDS, angleAt, reading, scriptedAngle } from '../src/world/holo/bend.data.js'
 
@@ -68,7 +68,8 @@ test('ShipSight: windows are visited as in the project, and every drawn ship is 
     const b = boxOf(s)
     assert.ok(b.x - b.w / 2 > 0 && b.x + b.w / 2 < SCENE.w && b.y - b.h / 2 > 0 && b.y + b.h / 2 < SCENE.h)
   }
-  assert.equal(TEST.right, 754)
+  assert.equal(TEST.right, 775)
+  assert.equal(SCANNER.right, 754)
 })
 
 test('JuggleIQ: the two-axis filter gives the same numbers as the full 4-state one', () => {

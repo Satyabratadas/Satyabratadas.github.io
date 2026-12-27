@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
-import { PATCH, SCENE, SHIPS, STRIDE, TEST, covers, windows } from '../../world/holo/shipsight.data'
+import { PATCH, SCANNER, SCENE, SHIPS, STRIDE, TEST, covers, windows } from '../../world/holo/shipsight.data'
 
 const ALL = windows()
 const HITS = ALL.map((w) => SHIPS.some((s) => covers(w, s)))
 
-/** plot_images/test_cm_RF_isomap.png in the project's repository. */
-const MATRIX = [[583, 17], [29, 171]]
+/** plot_images/test_cm_RF_pca.png in the project's repository. */
+const MATRIX = [[596, 4], [21, 179]]
 
 export default function ShipSightDemo() {
   const [at, setAt] = useState(0)
@@ -68,8 +68,8 @@ export default function ShipSightDemo() {
       <p className="demo-says">{flagged.length} patches marked so far.</p>
       <p className="demo-source">Drawn scene. Marks appear where I placed a ship, not where a model found one. The window size and step are the project&apos;s.</p>
 
-      <h4>What the real model got right</h4>
-      <p className="demo-lead">Random Forest with Isomap on {TEST.patches} test patches it had never seen: {TEST.right} correct.</p>
+      <h4>What the most accurate model got right</h4>
+      <p className="demo-lead">Random Forest with PCA on {TEST.patches} test patches it had never seen: {TEST.right} correct. With Isomap, used to scan full scenes, it got {SCANNER.right}.</p>
       <table className="matrix">
         <thead><tr><th scope="col">Patch contains</th><th scope="col">Said &ldquo;no ship&rdquo;</th><th scope="col">Said &ldquo;ship&rdquo;</th></tr></thead>
         <tbody>

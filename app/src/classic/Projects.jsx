@@ -104,7 +104,7 @@ const PROJECTS = [
     fallback: ['🛰️', 'ML · Satellite CV'],
     link: ['https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images', 'View ship detection project on GitHub', 'View project on GitHub'],
     meta: 'Ship Detection using Satellite Images',
-    body: 'Ship detection pipeline on satellite imagery using Logistic Regression, Random Forest, and Linear SVM, comparing performance with and without dimensionality reduction (PCA, Isomap, LLE). The best model (Random Forest + Isomap) is used for scene-level ship localization and visual analysis.',
+    body: 'Ship detection pipeline on satellite imagery using Logistic Regression, Random Forest, and Linear SVM, comparing performance with and without dimensionality reduction (PCA, Isomap, LLE). Random Forest + PCA was the most accurate, 96.88% on test patches. Random Forest + Isomap scans the full scenes.',
     tags: ['Satellite Images', 'Ship Detection', 'Random Forest', 'Logistic Regression', 'Linear SVM', 'PCA', 'Isomap', 'LLE'],
   },
   {

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { rng } from '../../shared/rng.js'
 import { TONE } from './kit.js'
-import { PATCH, PIPELINE, SCENE, SHIPS, STRIDE, TEST, boxOf, covers, windows } from './shipsight.data.js'
+import { SCANNER, PATCH, PIPELINE, SCENE, SHIPS, STRIDE, TEST, boxOf, covers, windows } from './shipsight.data.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const REPO = 'https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images'
@@ -270,11 +270,11 @@ function results(kit) {
     name: 'Test result',
     group,
     basis: 'Recorded data.',
-    source: ['From', ['the project’s test results', `${REPO}/blob/main/results_reports/test_results_isomap.csv`], ', row RF_isomap. Which tiles are pink has no meaning; only their number does.'],
+    source: ['From', ['the project’s test results', `${REPO}/blob/main/results_reports/test_results_pca.csv`], ', row RF_pca. Which tiles are pink has no meaning; only their number does.'],
     fit: { r: 5.6, depth: 0.4, y0: 0.5, h: 7.5, yaw: 0, pitch: 0.06, maxYaw: 0.8 },
     base: 5.8,
     caption: () =>
-      `Each tile is one of ${TEST.patches} test patches the model had not seen. Random forest with Isomap, the model used for whole scenes, got ${TEST.right} right (blue) and ${TEST.patches - TEST.right} wrong (pink).`,
+      `Each tile is one of ${TEST.patches} test patches the model had not seen. Random forest with PCA, the most accurate combination, got ${TEST.right} right (blue) and ${TEST.patches - TEST.right} wrong (pink). With Isomap, used for whole scenes, it got ${SCANNER.right} right.`,
     picks: [],
   }
 }
