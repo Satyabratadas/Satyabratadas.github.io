@@ -627,6 +627,8 @@ a.mode-card:hover .mode-go { transform: translateX(3px); }
 .form-after { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; }
 
 .footer-legal { font-size: 0.8rem; }
+.footer-legal a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.footer-legal a:hover { color: #38bdf8; }
 .footer-top { margin-top: 8px; font-family: var(--font-mono); font-size: 0.78rem; color: #38bdf8; text-decoration: none; }
 .footer-top:hover { text-decoration: underline; text-underline-offset: 3px; }
 .footer-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; }

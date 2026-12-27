@@ -660,7 +660,7 @@ function App() {
           <span className="sagar-footer-signature">Satyabrata Das</span>
         </div>
         <div className="footer-legal">
-          © {new Date().getFullYear()} Satyabrata Das. All rights reserved.
+          Code under the <a href="https://github.com/Satyabratadas/Satyabratadas.github.io/blob/master/LICENSE" target="_blank" rel="noreferrer">MIT License</a>. Personal content © Satyabrata Das.
         </div>
         <a href="#home" className="footer-top">Back to top <span aria-hidden="true">↑</span></a>
         <div className="footer-modes">
