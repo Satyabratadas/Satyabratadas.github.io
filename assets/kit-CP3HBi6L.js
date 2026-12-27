@@ -1,4 +1,4 @@
-import{Bo as e,Bt as t,Lr as n,Lt as r,Mr as i,Pr as a,Qa as o,Ut as s,ai as c,bo as l,cn as u,ji as d,jt as f,oi as p,qn as m,sn as h,sr as g,to as _,yo as v}from"./world-DUhiUe-2.js";import{a as y}from"./builders-BBfmGBnE.js";var b=`"Bricolage Grotesque", Inter, system-ui, sans-serif`,x={a:`#0891b2`,b:`#db2777`,good:`#22c55e`,warn:`#f59e0b`,bad:`#ef4444`,ink:`#dbe4f3`,dim:`#8fa0ba`},S=`
+import{Bo as e,Bt as t,Lr as n,Lt as r,Mr as i,Pr as a,Qa as o,Ut as s,ai as c,bo as l,cn as u,ji as d,jt as f,oi as p,qn as m,sn as h,sr as g,to as _,yo as v}from"./world-CjfNC7zo.js";import{a as y}from"./builders-CAhx2gL_.js";var b=`"Bricolage Grotesque", Inter, system-ui, sans-serif`,x={a:`#0891b2`,b:`#db2777`,good:`#22c55e`,warn:`#f59e0b`,bad:`#ef4444`,ink:`#dbe4f3`,dim:`#8fa0ba`},S=`
   varying vec3 vN, vV, vC;
   varying float vY;
   uniform vec3 uColor;
