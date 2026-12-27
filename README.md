@@ -1,157 +1,150 @@
-# Satyabrata Das Portfolio
+# Satyabrata Das · Portfolio
 
-A modern personal portfolio website for Satyabrata Das, built to showcase software engineering, AI/ML, computer vision, iOS, hackathon, and project experience with a polished animated frontend.
+One portfolio, three ways to explore it: a classic website, a neon island you drive around, and an ancient valley you explore on foot. All three run in the browser and tell the same story.
 
-The site is built with React and Vite, styled with custom CSS, and enhanced with Anime.js-powered entrance, scroll, hover, and hero animations.
+| Experience | Open it | What it is |
+|---|---|---|
+| **Classic** | [satyabratadas.github.io](https://satyabratadas.github.io/) | A fast, readable site with everything on one page |
+| **Game Mode** | [/world/](https://satyabratadas.github.io/world/) | Drive a rover across a floating island. Each landmark is a section of the portfolio |
+| **Quest Mode** | [/quest/](https://satyabratadas.github.io/quest/) | Walk, swim and climb through a valley with six temples, one per section |
 
-## Highlights
+[![Game Mode: a rover on a neon island](docs/screenshots/phases-4-5/game-after.jpg)](https://satyabratadas.github.io/world/)
 
-- Responsive portfolio layout for desktop, tablet, and mobile
-- Animated hero section with interactive background lighting
-- Polished project cards with screenshots, metadata, tech stacks, and external links
-- Sections for About, Education, Academic Presentation, Skills, Experience, Hackathons, Projects, and Contact
-- Mobile navigation menu with accessible toggle behavior
-- Reduced-motion support for users who prefer minimal animation
-- Production build and lint scripts included
-- GitHub Pages deployment support via `gh-pages`
+## Game Mode
 
-## Tech Stack
+| | |
+|---|---|
+| ![Vision Mode with boxes, distances and a LiDAR sweep](docs/screenshots/phases-1-3/vision-mode.jpg) | ![Hologram of the Albie neural network](docs/screenshots/phases-4-5/hologram-albie.jpg) |
+| **Vision Mode:** object tracking, distances, LiDAR and path prediction, calculated from the 3D scene and labelled as simulated | **Project holograms:** six projects explained as interactive 3D demos, each step naming its source |
 
-- React 19
-- Vite
-- Anime.js
-- Custom CSS
-- ESLint
-- GitHub Pages
+- **Face Drive:** steer with your head, smile to accelerate, open your mouth to brake
+- **Iris:** an optional guide drone that points to what you haven't seen yet
+- **Driving:** suspension, drift, tyre marks, jumps and boost, with the Rapier physics engine
+- **Live stats:** LeetCode and GitHub activity
+- **12 hidden shards:** find them all to see the ending
 
-## Project Structure
+## Quest Mode
 
-```text
-.
-├── README.md
-├── app
-│   ├── public
-│   │   ├── Project_images
-│   │   ├── Satyabrata_Software_engineer_resume.pdf
-│   │   └── profile_pic.jpeg
-│   ├── src
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-└── package-lock.json
-```
+| | |
+|---|---|
+| ![A lake with a waterfall in evening light](docs/screenshots/phases-6-8/quest-lake-after.jpg) | ![A puzzle that connects signals to projects](docs/screenshots/phases-6-8/discovery-projects.jpg) |
+| **A living valley:** shared wind and clouds, light shafts, a reflecting pond, birds and footprints | **Six discoveries:** a short, optional puzzle in every temple. Nothing is locked behind them |
 
-## Getting Started
+- **Six sacred flames:** reading a temple lights its flame
+- **A portal between the worlds:** light all six and a gate opens to Game Mode
+- **12 sun relics** hidden in the ruins
 
-Clone the repository and install dependencies from the React app directory:
+![The portal from the valley to the neon island](docs/screenshots/phases-6-8/quest-ending-portal.jpg)
+
+## Classic site
+
+[![The classic site's opening section](docs/screenshots/classic.jpg)](https://satyabratadas.github.io/)
+
+About, education, skills, experience, hackathons, projects and contact on one page, with a resume to download. It is the quickest way to read everything, and both 3D modes link back to it.
+
+## Controls
+
+| | Game Mode | Quest Mode |
+|---|---|---|
+| Move | `W` `A` `S` `D` or arrow keys | `W` `A` `S` `D` or arrow keys |
+| Faster | `Shift` to boost | `Shift` to run |
+| Jump | `Space` | `Space`, also grabs ledges |
+| Open a section | `E` inside a beam, or the bar at the bottom | `E` at a temple, or the quest log |
+| Help and saved progress | `H` | `H` |
+| Back to the start | `R` | `R` |
+| Extras | `V` Vision Mode, `F` Face Drive, `C` drone | Mouse to look around |
+
+On phones and tablets, both modes have a joystick and buttons.
+
+## Featured projects
+
+| Project | What it is | Links |
+|---|---|---|
+| **Albie** | Mixed-reality workspace for Meta Quest with a voice AI agent. 1st Place Overall and Best Open Source at Gator Hack V, team of 5 | [Devpost](https://devpost.com/software/albie) · [Code](https://github.com/builtbyd3v/Albie) |
+| **PharmaGuard** | Atlassian Forge app that turns drug shortage data into transfer plans between hospitals, team of 4 | [Devpost](https://devpost.com/software/pharmaguard-a9hxbf) · [Code](https://github.com/AIForge10/PharmaGuard) |
+| **SummarIQ** | Compares the update rules in two optimizer papers, with evidence for each match | [Code](https://github.com/Satyabratadas/SummarIQ) |
+| **ShipSight AI** | Ship detection on satellite images with classical machine learning | [Code](https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images) |
+| **Intelligent Bistro** | Restaurant app with ordering by natural-language chat | [Code](https://github.com/Satyabratadas/intelligent-bistro) |
+| **ARC Facilities** | Enterprise iOS app for facility documents, with real-time sync | [App Store](https://apps.apple.com/in/app/arc-facilities-premier/id6739283887) |
+| **ARC Print** | iOS print ordering with several payment gateways | [App Store](https://apps.apple.com/in/app/arc-print/id1452827125) |
+| **WiProtect** | iOS app that checks how secure a Wi-Fi network is | [Code](https://github.com/Satyabratadas/WiProtect) |
+
+## How it is built
+
+| Part | Technology |
+|---|---|
+| Classic site | React 19, Anime.js, GSAP, Lenis, Spline |
+| Both 3D modes | Three.js with custom GLSL, plain JavaScript modules |
+| Physics (Game Mode) | Rapier, compiled to WebAssembly |
+| Face tracking | MediaPipe Face Landmarker |
+| Sound | Web Audio. Effects are synthesized in code; the Quest's narrator is a pre-rendered voice |
+| Build and hosting | Vite, GitHub Pages |
+
+- **Separate pages.** Each experience is its own Vite entry, so the classic site never downloads the code of the 3D modes, and the two worlds are never loaded together.
+- **Loaded when needed.** Vision Mode, holograms, the drone, the temple discoveries and both endings are small separate downloads.
+- **Adapts to the device.** Auto, High, Medium and Low presets, and a resolution that follows the frame rate.
+- **Works for more people.** Keyboard and touch controls, reduced-motion support, skippable cinematics, and a way back to the classic site if WebGL is missing.
+- **Private by default.** The camera starts only when you turn on Face Drive. Video is processed on your device and never uploaded. Progress is saved only in your browser.
+
+**Measured performance:** 60 FPS in both modes on an Apple M4 Pro with a 60 Hz display (High preset, 1440×900 at 2x). A simulated phone, with a phone-sized screen and the CPU slowed 4×, held 59 to 60 FPS on Low.
+
+## Run it locally
+
+You need Node.js 20.19 or newer (or 22.12 or newer).
 
 ```bash
 git clone https://github.com/Satyabratadas/Satyabratadas.github.io.git
 cd Satyabratadas.github.io/app
 npm install
-```
-
-Start the local development server:
-
-```bash
 npm run dev
 ```
 
-The app will run locally with Vite. Open the URL shown in the terminal, usually:
+Open the address shown in the terminal, usually `http://localhost:5173/`, and add `world/` or `quest/` for the 3D modes.
+
+| Command (from `app/`) | What it does |
+|---|---|
+| `npm run dev` | Starts the development server |
+| `npm run build` | Builds the site into `app/dist` |
+| `npm run preview` | Serves that build locally |
+| `node --test tests/` | Runs the unit tests for both 3D modes |
+| `npx eslint src/world src/quest src/shared tests` | Lints the 3D modes and tests |
+| `npm run lint` | Lints everything. The older classic components still have a few known findings |
+| `npm run deploy` | Builds and publishes to the `gh-pages` branch |
+
+## Project structure
 
 ```text
-http://localhost:5173/
+app/
+├── index.html              classic site
+├── world/index.html        Game Mode
+├── quest/index.html        Quest Mode
+├── public/                 images, resume, 3D hero, narration
+├── src/
+│   ├── App.jsx             classic site, with components/ and data/
+│   ├── world/              Game Mode
+│   │   ├── data.js         content for both 3D modes
+│   │   ├── vision/         Vision Mode
+│   │   ├── holo/           project holograms
+│   │   ├── companion/      Iris, the guide drone
+│   │   └── finale/         the 12-shard ending
+│   ├── quest/              Quest Mode
+│   │   ├── nature/         weather, light, water, wildlife
+│   │   ├── rites/          lighting the sacred flames
+│   │   ├── discoveries/    the six temple puzzles
+│   │   └── passage/        the six-flame ending and the portal
+│   └── shared/             quality presets, loading, motion, saved progress
+└── tests/                  unit tests
+docs/screenshots/           before and after pictures
 ```
 
-## Available Scripts
+## Credits
 
-Run these commands from the `app` directory.
+- Hero character: assembled from CC0 assets by [Quaternius](https://quaternius.com)
+- Narrator's voice: rendered with Piper, voice `en_US-joe-medium`
+- Details: [`app/public/quest/CREDITS.txt`](app/public/quest/CREDITS.txt)
 
-```bash
-npm run dev
-```
+## Contact
 
-Starts the Vite development server.
+**Satyabrata Das**, Computer Vision & ML Engineer
 
-```bash
-npm run build
-```
-
-Creates a production build in `app/dist`.
-
-```bash
-npm run preview
-```
-
-Previews the production build locally.
-
-```bash
-npm run lint
-```
-
-Runs ESLint checks.
-
-```bash
-npm run deploy
-```
-
-Builds and deploys the site to GitHub Pages using `gh-pages`.
-
-## Portfolio Sections
-
-- Home: animated hero, role summary, resume link, and contact CTA
-- About: engineering focus, AI/ML background, and measurable impact
-- Education: University of Florida and undergraduate degree details
-- Academic Presentation: AI/ML coursework presentation
-- Skills: languages, ML, computer vision, backend, iOS, and CS fundamentals
-- Experience: professional software engineering timeline
-- Hackathons: Hacklytics and NASA GeoEMERGE work
-- Projects: selected production, AI, mobile, NLP, and computer vision projects
-- Contact: email, LinkedIn, GitHub, Kaggle, and Devpost links
-
-## Featured Projects
-
-- ARC Facilities
-- ARC Print
-- Intelligent Bistro
-- SummarIQ
-- ShipSight AI
-- WiProtect
-
-## Deployment
-
-This repository is configured for deployment with GitHub Pages.
-
-From the `app` directory:
-
-```bash
-npm run deploy
-```
-
-The deploy script builds the app and publishes the `dist` folder through `gh-pages`.
-
-## Quality Checks
-
-Before deploying, run:
-
-```bash
-npm run lint
-npm run build
-```
-
-Both commands should complete successfully before publishing changes.
-
-## Author
-
-**Satyabrata Das**  
-Software Engineer focused on AI systems, machine learning, computer vision, iOS development, and reliable production applications.
-
-- GitHub: [Satyabratadas](https://github.com/Satyabratadas)
-- LinkedIn: [satyabrata-lm10](https://www.linkedin.com/in/satyabrata-lm10/)
-- Kaggle: [satyabratadas10](https://www.kaggle.com/satyabratadas10)
-- Devpost: [satyabratadas996](https://devpost.com/satyabratadas996)
-
+[Portfolio](https://satyabratadas.github.io/) · [LinkedIn](https://www.linkedin.com/in/satyabrata-lm10/) · [GitHub](https://github.com/Satyabratadas) · [LeetCode](https://leetcode.com/u/Satyabratadas10/) · [Kaggle](https://www.kaggle.com/satyabratadas10) · [Devpost](https://devpost.com/satyabratadas996)
