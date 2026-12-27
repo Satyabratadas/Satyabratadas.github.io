@@ -10,16 +10,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/assets/quest-2uxakLtS.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
-    <link rel="modulepreload" crossorigin href="/assets/world-C86MzfME.js">
-    <link rel="stylesheet" crossorigin href="/assets/world-BUuSl9Wg.css">
-    <link rel="stylesheet" crossorigin href="/assets/quest-qkM1SUtD.css">
+    <script type="module" crossorigin src="/assets/quest-TZRvcJsp.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-DHZR_UKa.js">
+    <link rel="modulepreload" crossorigin href="/assets/world-CCmJLlxJ.js">
+    <link rel="modulepreload" crossorigin href="/assets/batch-pKZ4J0-v.js">
+    <link rel="stylesheet" crossorigin href="/assets/world-D1nB0bIz.css">
+    <link rel="stylesheet" crossorigin href="/assets/quest-Co1AJ_t4.css">
   </head>
   <body class="quest">
+    <script>try { if (sessionStorage.getItem('sd_arrival')) document.documentElement.classList.add('arriving') } catch {}</script>
     <canvas id="scene" tabindex="0" aria-label="Interactive 3D portfolio: an ancient valley"></canvas>
     <div id="vignette" aria-hidden="true"></div>
 
+    <noscript><p class="noscript">This page needs JavaScript. The <a href="/">classic portfolio</a> has everything in one place.</p></noscript>
     <!-- intro -->
     <section id="q-intro">
       <div class="intro-load"><i id="intro-bar"></i></div>
@@ -64,6 +67,7 @@
           <i class="c-needle"></i>
         </div>
         <div class="toolbar">
+          <button id="btn-gfx" class="tb icon-only" title="Graphics quality" aria-label="Graphics quality" data-icon="sliders"></button>
           <button id="btn-sound" class="tb icon-only" title="Mute sound"></button>
           <button id="btn-help" class="tb icon-only" title="How to play (H)" data-icon="help"></button>
           <a href="/" class="tb tb-primary" title="Switch to the classic portfolio" data-icon="classic"><span>Classic</span></a>
@@ -77,6 +81,7 @@
           <em id="flame-count">0/6</em>
         </button>
         <ol id="quest-list"></ol>
+        <button id="btn-portal" class="q-portal" data-icon="spark" hidden><span>Portal open: enter the island of light</span></button>
         <p class="q-tip">Click a temple to travel there</p>
         <button id="btn-stats" class="q-stats" data-icon="live"><span>Live coding stats</span></button>
       </aside>
@@ -87,7 +92,7 @@
       <div id="dialog" role="status">
         <b id="dlg-who">The Oracle</b>
         <p id="dlg-text"></p>
-        <span class="dlg-next">click or <kbd>E</kbd> ▸</span>
+        <span class="dlg-next"><span class="desk">click or <kbd>E</kbd></span><span class="touch">tap</span> ▸</span>
       </div>
 
       <button id="prompt"></button>
@@ -109,6 +114,7 @@
           <li data-icon="spark"><b>Light the six flames</b><span>Each temple you read wakes its sacred flame. Light all six to finish the chronicle.</span></li>
           <li data-icon="about"><b>Explore everywhere</b><span>Climb the ziggurat and the tower, swim across the lake and search the ruins for 12 sun relics.</span></li>
         </ol>
+        <div id="help-saved" class="help-saved" hidden></div>
         <div class="help-actions">
           <button id="help-ok">Begin exploring</button>
           <a href="/" class="help-classic">Prefer a normal page? Open the classic site</a>
