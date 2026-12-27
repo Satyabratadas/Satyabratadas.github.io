@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { glow, rng, freeSpot, ISLAND_R } from './builders.js'
+import { glow, freeSpot, ISLAND_R } from './builders.js'
+import { rng } from '../shared/rng.js'
 
 /* ================================================================ car */
 
@@ -292,6 +293,14 @@ export function buildVegetation(ctx) {
       canopy.setColorAt(ri++, c)
     }
   })
+  const heights = { round: canopy.geometry, pine: pine.geometry }
+  for (const g of Object.values(heights)) g.computeBoundingBox()
+  spots.forEach((p, i) => {
+    const b = (p.pine ? heights.pine : heights.round).boundingBox
+    const w = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * p.s
+    const box = new THREE.Box3(new THREE.Vector3(p.x - w, 0, p.z - w), new THREE.Vector3(p.x + w, b.max.y * p.s, p.z + w))
+    ctx.percepts.push({ key: `tree-${i}`, name: p.pine ? 'Pine tree' : 'Tree', type: 'obstacle', box })
+  })
   for (const im of [trunks, canopy, pine]) {
     im.castShadow = true
     im.receiveShadow = true
@@ -309,6 +318,10 @@ export function buildVegetation(ctx) {
     q.setFromEuler(e.set(rand() * 3, rand() * 3, rand() * 3))
     m.compose(v.set(p.x, p.s * 0.3, p.z), q, sc.set(p.s, p.s * 0.65, p.s))
     rocks.setMatrixAt(i, m)
+    ctx.percepts.push({
+      key: `rock-${i}`, name: 'Rock', type: 'obstacle',
+      box: new THREE.Box3(new THREE.Vector3(p.x - p.s, 0, p.z - p.s), new THREE.Vector3(p.x + p.s, p.s * 0.95, p.z + p.s)),
+    })
     ctx.colliders.push({ x: p.x, z: p.z, r: p.s * 0.8 })
   })
   rocks.castShadow = rocks.receiveShadow = true
@@ -355,6 +368,7 @@ export function buildVegetation(ctx) {
   grass.count = gi
   grass.receiveShadow = true
   scene.add(grass)
+  ctx.grass = { mesh: grass, full: gi }
 
   ctx.updaters.push((t) => {
     windUniforms.uTime.value = t

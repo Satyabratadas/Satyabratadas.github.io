@@ -1,0 +1,78 @@
+/* Vision Mode readout. Sits where the live-activity card is, which steps aside meanwhile. */
+
+#vision-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+body.panel-open #vision-canvas { opacity: 0.15; }
+
+#btn-vision[aria-pressed='true'] { color: #67e8f9; border-color: rgba(103, 232, 249, 0.6); background: rgba(103, 232, 249, 0.12); }
+
+#hud #vision-hud {
+  --vc: #64748b;
+  position: absolute;
+  top: 78px;
+  left: 18px;
+  width: 260px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border-color: color-mix(in srgb, var(--vc) 45%, transparent);
+  background: rgba(8, 12, 28, 0.84);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-12px);
+  transition: opacity 0.3s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.3s, border-color 0.3s;
+  pointer-events: none;
+}
+body.vision #hud #vision-hud { opacity: 1; visibility: visible; transform: none; }
+#live-widget { transition: opacity 0.25s, visibility 0.25s, border-color 0.2s, transform 0.2s; }
+body.vision #live-widget { opacity: 0; visibility: hidden; }
+
+#vision-hud header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+#vision-hud header b { font: 700 0.95rem var(--display); }
+#vision-hud header span { padding: 2px 7px; border: 1px solid rgba(253, 230, 138, 0.5); border-radius: 5px; font-size: 0.68rem; font-weight: 600; color: #fde68a; }
+
+#vision-hud dl { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; margin: 0; }
+#vision-hud .v-wide { grid-column: 1 / -1; }
+#vision-hud dt { font-size: 0.68rem; color: var(--muted); }
+#vision-hud dd { margin: 1px 0 0; overflow: hidden; font: 600 0.8rem var(--mono); color: #f1f5f9; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#vision-hud .v-target [data-v='object'] { font-size: 0.92rem; color: color-mix(in srgb, var(--vc) 70%, #fff); }
+#vision-hud .v-stats { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+#vision-hud .v-risk { color: #fca5a5; }
+
+.v-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 0.7rem; color: #cbd5e1; }
+.v-legend li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--c); }
+.v-note { margin: 9px 0 0; font-size: 0.7rem; line-height: 1.4; color: var(--muted); }
+
+/* the face camera shares this side of the screen: drop the extras, then the target. The header
+   with its "Simulated" tag always stays. */
+@media (max-height: 1030px) {
+  #hud:has(#facecam.open) #vision-hud :is(.v-stats, .v-legend, .v-note) { display: none; }
+}
+@media (max-height: 840px) {
+  #hud:has(#facecam.open) #vision-hud .v-target { display: none; }
+  #hud:has(#facecam.open) #vision-hud header { margin: 0; }
+}
+@media (max-width: 860px) {
+  #hud #vision-hud { top: 58px; left: 10px; width: 206px; padding: 9px 11px; }
+  #vision-hud header { margin-bottom: 6px; }
+  #vision-hud .v-target > :nth-child(4),
+  #vision-hud :is(.v-stats, .v-legend) { display: none; }
+  #vision-hud dl { gap: 4px 10px; }
+  .v-note { margin-top: 6px; font-size: 0.66rem; }
+}
+.is-touch #hud:has(#facecam.open) #vision-hud { top: auto; bottom: 80px; width: auto; padding: 5px 9px; }
+.is-touch #hud:has(#facecam.open) #vision-hud header { gap: 8px; margin: 0; }
+.is-touch #hud:has(#facecam.open) #vision-hud :is(.v-target, .v-stats, .v-legend, .v-note) { display: none; }
+/* a phone held sideways has the joystick on the left: only the title and its tag, in the top bar */
+@media (max-height: 500px) {
+  .is-touch #hud #vision-hud, .is-touch #hud:has(#facecam.open) #vision-hud { top: 10px; bottom: auto; left: 152px; width: auto; padding: 5px 9px; }
+  .is-touch #hud #vision-hud header { gap: 8px; margin: 0; }
+  .is-touch #hud #vision-hud :is(.v-target, .v-stats, .v-legend, .v-note) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud #vision-hud { transition: none; }
+}

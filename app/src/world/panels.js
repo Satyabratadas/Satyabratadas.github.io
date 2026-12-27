@@ -1,8 +1,14 @@
 import { PROFILE, EXPERIENCE, PROJECTS, HACKATHONS, SKILLS, EDUCATION } from './data.js'
 import { statsPanel } from './live.js'
+import { HOLOGRAMS } from './holo/catalog.js'
+import { icon } from './icons.js'
 
 const ext = (label, href) =>
   `<a class="w-pill" href="${href}" target="_blank" rel="noreferrer">${label} ↗</a>`
+
+/** Opens a project's hologram. Only Game Mode has the viewer, so the quest asks for no button. */
+const holoButton = (id, show) =>
+  show && HOLOGRAMS[id] ? `<button type="button" class="w-holo" data-holo="${id}" aria-label="Open the ${HOLOGRAMS[id].title} hologram">${icon('hologram', 16)}Open hologram</button>` : ''
 
 const about = () => `
   <div class="w-about-head">
@@ -49,7 +55,7 @@ const experience = (focus) => `
   </div>
 `
 
-const projects = (focus) => `
+const projects = (focus, { holograms } = {}) => `
   <p class="w-muted">Tip: you can also click the floating screens in the gallery.</p>
   ${PROJECTS.map(
     (p, i) => `
@@ -60,12 +66,12 @@ const projects = (focus) => `
       <p>${p.desc}</p>
       ${p.role ? `<p><b>My role (team of ${p.team}):</b> ${p.role}</p>` : ''}
       <div class="w-tags">${p.stack.map((s) => `<span>${s}</span>`).join('')}</div>
-      <div class="w-actions">${(p.links ?? [p.link]).map(([l, h]) => ext(l, h)).join('')}</div>
+      <div class="w-actions">${holoButton(p.holo, holograms)}${(p.links ?? [p.link]).map(([l, h]) => ext(l, h)).join('')}</div>
     </div>`,
   ).join('')}
 `
 
-const hackathons = (focus) => `
+const hackathons = (focus, { holograms } = {}) => `
   ${HACKATHONS.map(
     (h, i) => `
     <div class="w-card ${h.tier === 'gold' ? 'is-gold' : ''} ${focus === i ? 'is-focus' : ''}" data-focus="${i}">
@@ -73,7 +79,7 @@ const hackathons = (focus) => `
       <p class="w-role">${h.tier === 'gold' ? '🏆 ' : ''}${h.result}</p>
       <p class="w-muted">${h.where}</p>
       <ul class="w-list">${h.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>
-      <div class="w-actions">${h.links.map(([l, u]) => ext(l, u)).join('')}</div>
+      <div class="w-actions">${holoButton(h.holo, holograms)}${h.links.map(([l, u]) => ext(l, u)).join('')}</div>
     </div>`,
   ).join('')}
 `
@@ -104,6 +110,6 @@ const contact = () => `
 
 const RENDERERS = { about, experience, projects, hackathons, skills, contact, stats: statsPanel }
 
-export function renderPanel(id, focus) {
-  return RENDERERS[id]?.(focus) ?? ''
+export function renderPanel(id, focus, options) {
+  return RENDERERS[id]?.(focus, options) ?? ''
 }

@@ -12,8 +12,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <script>try { if (sessionStorage.getItem('sd_arrival')) document.documentElement.classList.add('arriving') } catch {}</script>
     <canvas id="scene" tabindex="0" aria-label="Interactive 3D portfolio world"></canvas>
 
+    <noscript><p class="noscript">This page needs JavaScript. The <a href="/">classic portfolio</a> has everything in one place.</p></noscript>
     <!-- intro / loading -->
     <section id="intro">
       <div class="intro-load"><i id="intro-bar"></i></div>
@@ -27,7 +29,8 @@
         </p>
         <div class="intro-actions">
           <button id="intro-start" disabled>Start the experience <span>↵</span></button>
-          <a id="intro-classic" href="/" class="ghost">Classic portfolio →</a>
+          <a href="/quest/" class="ghost">Walk the ancient valley instead</a>
+          <a id="intro-classic" href="/" class="ghost">Classic portfolio</a>
         </div>
         <p id="intro-status">Building the island…</p>
         <p id="intro-hint" class="intro-hint" hidden>On a phone or a slower laptop? The <a href="/">classic portfolio</a> loads instantly.</p>
@@ -43,7 +46,9 @@
           <div><kbd>Shift</kbd><span>boost</span></div>
           <div><kbd>Space</kbd><span>jump</span></div>
           <div><kbd>E</kbd><span>enter zone</span></div>
+          <div><kbd>V</kbd><span>vision mode</span></div>
           <div><kbd>F</kbd><span>face drive</span></div>
+          <div><kbd>C</kbd><span>companion</span></div>
           <div><kbd>H</kbd><span>help</span></div>
         </div>
       </aside>
@@ -61,7 +66,10 @@
           <span>Computer Vision &amp; ML Engineer</span>
         </a>
         <div class="toolbar">
+          <button id="btn-vision" class="tb" title="See the world like a perception system (V)" aria-label="Vision Mode" aria-pressed="false" data-icon="vision"><span>Vision</span></button>
           <button id="btn-face" class="tb" title="Steer with your face (F)" data-icon="face"><span>Face drive</span></button>
+          <button id="btn-companion" class="tb icon-only" title="Hide the companion drone (C)" aria-label="Companion drone" aria-pressed="true" data-icon="drone"></button>
+          <button id="btn-gfx" class="tb icon-only" title="Graphics quality" aria-label="Graphics quality" data-icon="sliders"></button>
           <button id="btn-sound" class="tb icon-only" title="Mute sound" data-icon="sound"></button>
           <button id="btn-help" class="tb icon-only" title="How to explore (H)" data-icon="help"></button>
           <a id="hud-classic" href="/" class="tb tb-primary" title="Switch to the classic portfolio" data-icon="classic"><span>Classic site</span></a>
@@ -78,8 +86,11 @@
       </nav>
 
       <div class="map-wrap">
-        <canvas id="minimap" width="168" height="168" aria-hidden="true"></canvas>
-        <p id="shards"><i></i>Shards <b id="shard-count">0/12</b></p>
+        <div class="map-dial"><canvas id="minimap" width="168" height="168" aria-hidden="true"></canvas></div>
+        <div class="map-row">
+          <p id="speed" aria-hidden="true"><span class="chev"><i></i><i></i><i></i></span><b id="speed-now">0</b> km/h</p>
+          <p id="shards"><i></i><span>Shards</span> <b id="shard-count">0/12</b></p>
+        </div>
       </div>
 
       <section id="facecam" aria-label="Face drive">
@@ -122,8 +133,11 @@
           <li data-icon="keys"><b>Drive</b><span class="desk">W A S D or arrow keys · Shift to boost · Space to jump</span><span class="touch">Use the joystick in the bottom-left corner</span></li>
           <li data-icon="pointer"><b>Open a section</b><span>Drive into a glowing beam and press <kbd>E</kbd>, or click any section in the bar at the bottom.</span></li>
           <li data-icon="face"><b>Try face drive</b><span>Steer with your head, smile for gas, open your mouth to brake. Runs on-device.</span></li>
-          <li data-icon="spark"><b>Extras</b><span>Hit the ramps, smash the skill crates and collect the 12 hidden shards.</span></li>
+          <li data-icon="vision"><b>Vision Mode</b><span><span class="desk">Press <kbd>V</kbd></span><span class="touch">Tap the viewfinder button</span> to see tracked objects, LiDAR and your predicted path. A simulation built from the scene itself.</span></li>
+          <li data-icon="drone"><b>Companion drone</b><span>Iris flies along and lights the way to sections you haven’t seen. <span class="desk">Click it for a tip, press <kbd>C</kbd> to hide it.</span><span class="touch">Tap it for a tip, or the drone button to hide it.</span></span></li>
+          <li data-icon="spark"><b>Extras</b><span>Hit the ramps, smash the skill crates and collect the 12 hidden shards. Six projects have a hologram: look for the button on their cards.</span></li>
         </ol>
+        <div id="help-saved" class="help-saved" hidden></div>
         <div class="help-actions">
           <button id="help-ok">Start driving</button>
           <a href="/" class="help-classic">Prefer a normal page? Open the classic site</a>
@@ -144,6 +158,7 @@
 
     <div id="toast" role="status"></div>
     <div id="flash"></div>
+    <div id="passing" aria-hidden="true"></div>
 
     <script type="module" src="/src/world/main.js"></script>
   </body>

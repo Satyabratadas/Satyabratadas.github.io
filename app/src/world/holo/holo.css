@@ -1,0 +1,72 @@
+/* Hologram viewer. The 3D picture is drawn on the page's own canvas; this is everything on top. */
+body.holo-open :is(#hud, #panel, #toast, #cine-caps) { visibility: hidden; }
+
+#holo { --zc: #a78bfa; position: fixed; inset: 0; z-index: 22; pointer-events: none; animation: holo-in 0.4s both; }
+#holo[hidden] { display: none; }
+#holo > * { pointer-events: auto; }
+@keyframes holo-in { from { background: #050817; } to { background: transparent; } }
+.holo-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; outline: none; }
+.holo-stage:active { cursor: grabbing; }
+.holo-stage:focus-visible { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--zc) 70%, transparent); }
+#holo :is(button, a, input, select):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+.holo-head { position: absolute; top: 18px; left: 22px; max-width: calc(100vw - 260px); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 22px; pointer-events: none; }
+.holo-head a { pointer-events: auto; }
+.holo-eyebrow { margin: 0 0 4px; font: 600 0.72rem var(--mono); color: var(--zc); }
+#holo-title { margin: 0; font: 800 1.9rem/1 var(--display); letter-spacing: -0.02em; color: #f8fafc; }
+.holo-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.holo-close { position: absolute; top: 18px; right: 20px; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #e2e8f0; background: #e2e8f0; color: #04121a; font-size: 0.84rem; font-weight: 700; }
+.holo-close:hover { background: #fff; }
+
+.holo-dock { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(780px, calc(100vw - 24px)); max-height: 46vh; overflow-y: auto; padding: 14px 18px 12px; border-radius: 18px; scrollbar-width: thin; }
+.holo-steps { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+.holo-steps[hidden] { display: none; }
+.holo-steps button { flex: 1 0 auto; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: rgba(148, 163, 184, 0.08); color: #cbd5e1; font-size: 0.84rem; font-weight: 600; white-space: nowrap; }
+.holo-steps button:hover { background: rgba(148, 163, 184, 0.17); }
+.holo-steps button[aria-current] { color: #fff; border-color: color-mix(in srgb, var(--zc) 65%, transparent); background: color-mix(in srgb, var(--zc) 22%, transparent); }
+.holo-caption { margin: 0; min-height: 3em; font-size: 0.95rem; line-height: 1.5; color: #f1f5f9; text-wrap: pretty; }
+.holo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 10px; }
+.holo-controls[hidden] { display: none; }
+.holo-field { flex: 1 1 250px; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 40px; font-size: 0.84rem; font-weight: 600; color: #cbd5e1; }
+.holo-field > span { white-space: nowrap; }
+.holo-field output { min-width: 3.4em; text-align: right; color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.holo-field select { flex: 1; min-width: 0; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: #0f172a; color: #f1f5f9; font: inherit; }
+.holo-field input { --fill: 0%; flex: 1; min-width: 60px; height: 40px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+.holo-field input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--zc) var(--fill), rgba(148, 163, 184, 0.28) var(--fill)); }
+.holo-field input::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(148, 163, 184, 0.28); }
+.holo-field input::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--zc); }
+.holo-field input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; border: 0; background: #f8fafc; }
+.holo-field input::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #f8fafc; }
+.holo-btn { min-height: 40px; padding: 0 18px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--zc) 60%, transparent); background: color-mix(in srgb, var(--zc) 16%, transparent); color: #f8fafc; font-size: 0.86rem; font-weight: 700; white-space: nowrap; }
+.holo-btn:hover { background: color-mix(in srgb, var(--zc) 32%, transparent); }
+.holo-btn[aria-pressed='true'] { background: var(--zc); color: #08101f; }
+.holo-btn:disabled { opacity: 0.5; cursor: default; }
+.holo-source { margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--line); font-size: 0.78rem; line-height: 1.5; color: #a8b4c8; }
+.holo-basis { margin-right: 4px; color: var(--zc); font-weight: 700; }
+.holo-source a { color: #cbd5e1; text-underline-offset: 2px; }
+
+.holo-tip { position: absolute; top: 0; left: 0; max-width: 280px; padding: 7px 11px; border-radius: 9px; background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.4); font-size: 0.8rem; line-height: 1.4; color: #f1f5f9; pointer-events: none !important; }
+.holo-say { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 860px) {
+  .holo-head { top: 12px; left: 14px; right: 14px; max-width: none; }
+  .holo-head > div { padding-right: 60px; }
+  #holo-title { font-size: 1.45rem; }
+  .holo-links a { padding: 6px 12px; font-size: 0.76rem; }
+  .holo-close { top: 12px; right: 12px; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .holo-close span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .holo-dock { bottom: 10px; padding: 11px 13px 10px; }
+  .holo-steps { margin-bottom: 9px; }
+  .holo-steps button { min-height: 42px; padding: 0 8px; font-size: 0.78rem; }
+  .holo-caption { font-size: 0.88rem; }
+  .holo-controls { margin-top: 7px; gap: 6px 12px; }
+  .holo-source { margin-top: 7px; padding-top: 7px; font-size: 0.74rem; }
+}
+/* sideways phones: controls on the right, picture on the left */
+@media (max-height: 500px) and (min-width: 560px) {
+  .holo-head { right: auto; max-width: 52vw; }
+  .holo-dock { left: auto; right: 10px; top: 66px; bottom: 10px; transform: none; width: min(340px, 44vw); max-height: none; }
+  .holo-steps { flex-wrap: wrap; }
+  .holo-caption { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { #holo { animation: none; } }

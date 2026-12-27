@@ -110,7 +110,19 @@ export class Sound {
     out.connect(this.master)
     for (const o of [o1, o2, sub, whine]) o.start()
     n.start()
-    this.engine = { out, filter, o1, o2, sub, whine, whineG, ng, nf }
+    // tyre squeal: two narrow bands of the same noise, silent until the tyres slide
+    const squeal = ctx.createGain()
+    squeal.gain.value = 0
+    squeal.connect(this.master)
+    const sq = [1150, 1720].map((freq) => {
+      const f = ctx.createBiquadFilter()
+      f.type = 'bandpass'
+      f.frequency.value = freq
+      f.Q.value = 14
+      n.connect(f).connect(squeal)
+      return f
+    })
+    this.engine = { squeal, sq, out, filter, o1, o2, sub, whine, whineG, ng, nf }
   }
 
   #buildAmbience() {
@@ -155,20 +167,23 @@ export class Sound {
     wl.start()
   }
 
-  /** speed: m/s (signed), throttle 0..1, boost bool, airborne bool */
-  updateEngine(speed, throttle, boost, airborne) {
+  /** speed: m/s (signed), throttle 0..1, boost 0..1, revs 0..1 within the gear, skid 0..1 */
+  updateEngine({ speed, throttle, boost, airborne, revs, skid }) {
     if (!this.ctx || !this.engine) return
     const e = this.engine
     const t = this.ctx.currentTime
     const s = Math.min(1, Math.abs(speed) / 34)
-    const base = 48 + s * 120 + (airborne ? 25 : 0) + throttle * 10
+    const base = 44 + revs * 78 + s * 58 + throttle * 8
     e.o1.frequency.setTargetAtTime(base, t, 0.06)
     e.o2.frequency.setTargetAtTime(base * 1.005 * 2, t, 0.06)
     e.sub.frequency.setTargetAtTime(base / 2, t, 0.06)
-    e.filter.frequency.setTargetAtTime(260 + s * 1600 + throttle * 500, t, 0.08)
+    e.filter.frequency.setTargetAtTime(260 + s * 1100 + revs * 520 + throttle * 480, t, 0.08)
     e.out.gain.setTargetAtTime(0.05 + s * 0.08 + throttle * 0.05, t, 0.1)
     e.whine.frequency.setTargetAtTime(900 + s * 900, t, 0.1)
-    e.whineG.gain.setTargetAtTime(boost ? 0.05 : 0, t, 0.12)
+    e.whineG.gain.setTargetAtTime(boost * 0.05, t, 0.08)
+    e.squeal.gain.setTargetAtTime(airborne ? 0 : skid * Math.min(1, s * 2.2) * 0.32, t, 0.06)
+    e.sq[0].frequency.setTargetAtTime(1000 + s * 420, t, 0.1)
+    e.sq[1].frequency.setTargetAtTime(1560 + s * 560, t, 0.1)
     e.ng.gain.setTargetAtTime(airborne ? 0.02 : s * 0.06, t, 0.1)
     e.nf.frequency.setTargetAtTime(500 + s * 1200, t, 0.1)
   }
@@ -215,6 +230,28 @@ export class Sound {
       case 'complete':
         ;[NOTES.C5, NOTES.E5, NOTES.G5, NOTES.C6, NOTES.E6].forEach((f, i) => this.#tone(f, { start: i * 0.11, dur: 1.2, vol: 0.13, type: 'triangle' }))
         break
+      case 'pillars':
+        this.#noise({ dur: 2.2, vol: 0.2, type: 'bandpass', freq: 160, to: 2600, q: 0.8 })
+        this.#tone(65.4, { dur: 2.6, vol: 0.2, type: 'sawtooth', to: 130.8 })
+        for (let i = 0; i < 5; i++) this.#tone(98, { start: i * 1.15, dur: 0.5, vol: 0.13, to: 49 }) // the pillars' beat
+        break
+      case 'gather':
+        this.#noise({ dur: 2.8, vol: 0.12, type: 'bandpass', freq: 500, to: 3200, q: 1.2 })
+        for (let i = 0; i < 12; i++) this.#tone([NOTES.C5, NOTES.E5, NOTES.G5, NOTES.B5][i % 4] * (i > 7 ? 2 : 1), { start: 0.3 + i * 0.2, dur: 0.6, vol: 0.05, type: 'triangle' })
+        break
+      case 'network':
+        ;[0, 0.55, 1.1].forEach((start, i) => {
+          this.#tone([NOTES.A4, NOTES.D5, NOTES.E5][i], { start, dur: 0.9, vol: 0.09, type: 'triangle' })
+          for (let n = 0; n < 5; n++) this.#tone(NOTES.C6 * (1 + (n % 3) * 0.25), { start: start + n * 0.06, dur: 0.06, vol: 0.02, type: 'square' })
+        })
+        break
+      case 'morph':
+        this.#noise({ dur: 2.3, vol: 0.12, type: 'bandpass', freq: 300, to: 4200, q: 0.9 })
+        this.#tone(NOTES.C5 / 2, { dur: 2.3, vol: 0.1, type: 'triangle', to: NOTES.C5 })
+        break
+      case 'initials':
+        ;[NOTES.C5 / 2, NOTES.G5 / 2, NOTES.C5, NOTES.E5, NOTES.G5, NOTES.C6].forEach((f, i) => this.#tone(f, { start: i * 0.05, dur: 3, vol: 0.12 - i * 0.012, type: 'triangle' }))
+        break
       case 'zone':
         this.#tone(NOTES.A4, { dur: 0.6, vol: 0.06 })
         this.#tone(NOTES.E5, { start: 0.05, dur: 0.7, vol: 0.05 })
@@ -252,6 +289,15 @@ export class Sound {
         break
       case 'fall':
         this.#tone(600, { dur: 1.4, vol: 0.08, type: 'sawtooth', to: 60, bus: this.master })
+        break
+      case 'companion-talk':
+        ;[NOTES.E5, NOTES.B5].forEach((f, i) => this.#tone(f, { start: i * 0.07, dur: 0.11, vol: 0.035, type: 'triangle', to: f * 1.06 }))
+        break
+      case 'companion-happy':
+        ;[NOTES.B5, NOTES.E6].forEach((f, i) => this.#tone(f, { start: 0.1 + i * 0.08, dur: 0.16, vol: 0.045, type: 'triangle', to: f * 1.12 }))
+        break
+      case 'companion-cheer':
+        ;[NOTES.G5, NOTES.C6, NOTES.B5, NOTES.E6].forEach((f, i) => this.#tone(f, { start: i * 0.12, dur: 0.2, vol: 0.05, type: 'triangle', to: f * 1.08 }))
         break
       case 'face':
         ;[NOTES.C5, NOTES.G5, NOTES.C6].forEach((f, i) => this.#tone(f, { start: i * 0.05, dur: 0.35, vol: 0.08 }))

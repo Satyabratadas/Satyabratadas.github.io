@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
@@ -10,8 +9,25 @@ import { Sound } from './audio.js'
 import { FaceControl } from './face.js'
 import { renderPanel } from './panels.js'
 import { mountLiveWidget, bindStatsPanel } from './live.js'
-import { ZONES } from './data.js'
+import { HACKATHONS, PROJECTS, ZONES } from './data.js'
+import { HOLOGRAMS } from './holo/catalog.js'
 import { icon } from './icons.js'
+import { DRIVE, stepDrive } from './drive.js'
+import { Dynamics, WHEEL_RADIUS } from './dynamics.js'
+import { VehicleEffects } from './effects.js'
+import { SpeedGauge } from './gauge.js'
+import { Particles } from './particles.js'
+import { damp, springTo, wobble } from '../shared/motion.js'
+import { batchStatic, findAnimated } from '../shared/batch.js'
+import { Quality, isSoftwareRenderer } from '../shared/quality.js'
+import { Pipeline, setShadowSize } from '../shared/pipeline.js'
+import { LoadProgress, compileScene, gpuIdle, timeSlicer, trackAssets, uploadTextures, warmUp } from '../shared/loading.js'
+import { createRenderer, guardContext, showFallback } from '../shared/fallback.js'
+import { Sequence, skips } from '../shared/sequence.js'
+import { Progress } from '../shared/progress.js'
+import { arrivedFrom, onReturn, passTo } from '../shared/portal.js'
+import { mountSaved } from '../shared/saved.js'
+import { isForControl, mountGraphicsMenu, releaseFocusAfterClick, pauseSoundWhenHidden } from '../shared/hud.js'
 import './world.css'
 
 const $ = (sel) => document.querySelector(sel)
@@ -23,17 +39,18 @@ if (isTouch) document.body.classList.add('is-touch')
 /* ================================================================ renderer */
 
 const canvas = $('#scene')
-let renderer
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-  if (!renderer.getContext()) throw new Error('no context')
-} catch {
-  $('#intro-status').textContent = 'Your browser can’t run the 3D world — taking you to the classic portfolio…'
-  $('#intro-start').disabled = true
-  setTimeout(() => location.replace('/'), 2800)
-  throw new Error('WebGL unavailable')
-}
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.5 : 2))
+const renderer = createRenderer(THREE, canvas)
+const quality = new Quality({
+  lowPower,
+  software: isSoftwareRenderer(renderer.getContext()),
+  levels: {
+    high: { samples: 4, shadow: 2048, bloom: 1, grass: 1 },
+    medium: { samples: 2, shadow: 1024, bloom: 0.75, grass: 0.7 },
+    low: { samples: 0, shadow: 1024, bloom: 0.5, grass: 0.35 },
+  },
+  onChange: () => applyQuality(),
+})
+renderer.setPixelRatio(quality.pixelRatio)
 renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
@@ -43,15 +60,21 @@ renderer.toneMappingExposure = 1.05
 const scene = new THREE.Scene()
 scene.fog = new THREE.FogExp2('#150d33', 0.0058)
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000)
-camera.position.set(70, 45, 90)
+camera.position.set(6, 44, 96) // close to the intro orbit
 
-const pmrem = new THREE.PMREMGenerator(renderer)
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+function buildEnvironment() {
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  const room = new RoomEnvironment()
+  scene.environment = pmrem.fromScene(room, 0.04).texture
+  room.dispose()
+  pmrem.dispose()
+}
+buildEnvironment()
 scene.environmentIntensity = 0.35
 
-const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: lowPower ? 2 : 4 })
-const composer = new EffectComposer(renderer, rt)
-composer.addPass(new RenderPass(scene, camera))
+const composer = new Pipeline(renderer, quality.settings.samples)
+const renderPass = new RenderPass(scene, camera)
+composer.addPass(renderPass)
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.6, 0.5, 0.86)
 composer.addPass(bloom)
 composer.addPass(new OutputPass())
@@ -62,20 +85,32 @@ scene.add(new THREE.HemisphereLight('#7c6cff', '#0d3b4a', 1.1))
 const moonLight = new THREE.DirectionalLight('#dbe4ff', 2.2)
 const MOON_OFFSET = new THREE.Vector3(-55, 40, -12)
 moonLight.castShadow = true
-moonLight.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048)
+moonLight.shadow.mapSize.setScalar(quality.settings.shadow)
 Object.assign(moonLight.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 160 })
 moonLight.shadow.bias = -0.0005
 moonLight.shadow.normalBias = 0.04
 scene.add(moonLight, moonLight.target)
+
+function applyQuality() {
+  const s = quality.settings
+  composer.setSamples(s.samples)
+  setShadowSize(moonLight, s.shadow)
+  if (ctx.grass) ctx.grass.mesh.count = Math.round(ctx.grass.full * s.grass)
+  effects.setLevel(quality.level)
+  onResize()
+  refreshGraphicsMenu()
+}
 
 /* ================================================================ state */
 
 const manager = new THREE.LoadingManager()
 const ctx = { scene, manager, lowPower }
 const sound = new Sound()
+const progress = new Progress('world')
 let physics = null
 
 const rover = buildCar({ lowPower })
+rover.root.userData.dynamic = true
 scene.add(rover.root)
 
 const SPAWN = { x: 0, z: 14, heading: Math.PI }
@@ -95,74 +130,29 @@ const player = {
 
 /* ================================================================ particles */
 
-const MAX_P = 600
-const pMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' }), MAX_P)
-pMesh.frustumCulled = false
-pMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-scene.add(pMesh)
-const parts = Array.from({ length: MAX_P }, () => ({ life: 0, max: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), size: 0.2, grav: 0 }))
-let pCursor = 0
-const _m = new THREE.Matrix4()
-const _q = new THREE.Quaternion()
-const _s = new THREE.Vector3()
-const _c = new THREE.Color()
-const _e = new THREE.Euler()
-for (let i = 0; i < MAX_P; i++) {
-  pMesh.setMatrixAt(i, _m.makeScale(0, 0, 0))
-  pMesh.setColorAt(i, _c.set('#ffffff'))
-}
-
-function emit(pos, vel, color, life, size, grav = 0) {
-  const i = pCursor
-  pCursor = (pCursor + 1) % MAX_P
-  const p = parts[i]
-  p.p.copy(pos)
-  p.v.copy(vel)
-  p.life = p.max = life
-  p.size = size
-  p.grav = grav
-  pMesh.setColorAt(i, color)
-  pMesh.instanceColor.needsUpdate = true
-}
-
-function burst(pos, color, n = 28, speed = 7, size = 0.22, grav = 12, life = 1.1) {
-  const c = new THREE.Color(color).multiplyScalar(3)
-  for (let i = 0; i < n; i++) {
-    const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).normalize().multiplyScalar(speed * (0.4 + Math.random() * 0.6))
-    emit(pos, v, c, life * (0.6 + Math.random() * 0.6), size, grav)
-  }
-}
-
-function updateParticles(dt) {
-  for (let i = 0; i < MAX_P; i++) {
-    const p = parts[i]
-    if (p.life <= 0) continue
-    p.life -= dt
-    p.v.y -= p.grav * dt
-    p.v.multiplyScalar(1 - dt * 0.8)
-    p.p.addScaledVector(p.v, dt)
-    const k = Math.max(0, p.life / p.max) * p.size
-    _q.setFromEuler(_e.set(p.life * 5, p.life * 3, 0))
-    pMesh.setMatrixAt(i, _m.compose(p.p, _q, _s.set(k, k, k)))
-  }
-  pMesh.instanceMatrix.needsUpdate = true
-}
+const particles = new Particles(scene)
+const effects = new VehicleEffects(scene, particles, { reducedMotion })
+const dynamics = new Dynamics({ calm: reducedMotion })
+const burst = (...a) => particles.burst(...a)
+const _p = new THREE.Vector3()
 
 /* ================================================================ input */
 
 const keys = new Set()
 const joy = { x: 0, y: 0, active: false }
 const cam = { dist: 14, height: 6, yaw: 0, dragging: false }
-let state = 'loading' // loading | intro | cine | play
+let state = 'loading' // loading | intro | cine | play | reward
 let panelOpen = false
 let nearZone = null
 
 const GAME_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || isForControl(e)) return
+  if (e.metaKey || e.ctrlKey) return // browser shortcuts: Cmd+F must not switch the camera on
   if (GAME_KEYS.includes(e.code) && !panelOpen) e.preventDefault()
   if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space')) return start()
-  if (state === 'cine') return endCinematic()
+  if (state === 'cine') return skips(e, cine) ? cine.skip() : undefined
+  if (state === 'reward') return e.code === 'Escape' ? closeReward() : undefined
   if (helpOpen) {
     if (['Escape', 'Enter', 'Space', 'KeyH'].includes(e.code)) closeHelp()
     return
@@ -176,15 +166,19 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' || e.code === 'Enter') interact()
   if (e.code === 'KeyH') openHelp()
   if (e.code === 'KeyR') respawn('Reset — crates rebuilt.', true)
+  if (e.code === 'Space' && !e.repeat) jumpAsked = performance.now()
   if (e.code === 'KeyF') toggleFace()
+  if (e.code === 'KeyV' && !e.repeat) toggleVision()
+  if (e.code === 'KeyC' && !e.repeat) toggleCompanion()
 })
 window.addEventListener('keyup', (e) => keys.delete(e.code))
 window.addEventListener('blur', () => keys.clear())
+pauseSoundWhenHidden(sound)
 const down = (...codes) => codes.some((c) => keys.has(c))
 
 let pointerStart = null
 canvas.addEventListener('pointerdown', (e) => {
-  if (state === 'cine') return endCinematic()
+  if (state === 'cine') return cine.skip()
   pointerStart = { x: e.clientX, y: e.clientY }
   if (e.pointerType === 'mouse') cam.dragging = true
 })
@@ -226,6 +220,7 @@ function hoverCheck(e) {
 }
 function clickCheck(e) {
   const d = pick(e)
+  if (d?.companion) return companion.tap()
   if (d?.zone) openPanel(d.zone, d.focus)
 }
 
@@ -297,7 +292,7 @@ function openPanel(id, focus) {
   $('#panel-eyebrow').textContent = z.title
   $('#panel-title').textContent = z.label
   unbindPanel?.()
-  panelBody.innerHTML = renderPanel(id, focus)
+  panelBody.innerHTML = renderPanel(id, focus, { holograms: true })
   unbindPanel = id === 'stats' ? bindStatsPanel(panelBody) : null
   panelBody.scrollTop = 0
   panel.classList.add('open')
@@ -351,6 +346,11 @@ liveWidget.addEventListener('click', () => state === 'play' && openPanel('stats'
 const visited = new Set()
 function markVisited(id) {
   if (visited.has(id)) return
+  showVisited(id)
+  progress.add('visited', id)
+  companion?.event('visited')
+}
+function showVisited(id) {
   visited.add(id)
   dockRow.querySelector(`[data-zone="${id}"]`)?.classList.add('visited')
   $('#dock-hint').textContent =
@@ -362,6 +362,7 @@ const helpEl = $('#help')
 let helpOpen = false
 function openHelp() {
   helpOpen = true
+  refreshSaved()
   keys.clear()
   helpEl.classList.add('open')
   helpEl.setAttribute('aria-hidden', 'false')
@@ -373,6 +374,18 @@ function closeHelp() {
   helpEl.setAttribute('aria-hidden', 'true')
   localStorage.setItem('sd_help_seen', '1')
 }
+const refreshSaved = mountSaved($('#help-saved'), {
+  summary: () => (progress.empty ? '' : `Kept in this browser: ${shardsTaken} of ${shards.length} shards, ${visited.size} of ${ZONES.length} sections explored.`),
+  finished: () => complete,
+  replay() {
+    closeHelp()
+    rewardDue = true
+  },
+  reset() {
+    progress.reset()
+    window.location.reload()
+  },
+})
 $('#help-ok').addEventListener('click', closeHelp)
 $('#btn-help').addEventListener('click', openHelp)
 helpEl.addEventListener('click', (e) => e.target === helpEl && closeHelp())
@@ -386,6 +399,7 @@ function placeCar(x, z, heading) {
   player.air = 0
   cam.yaw = 0
   physics?.teleportCar(x, 0, z)
+  dynamics.reset(0)
   snapCamera()
 }
 
@@ -398,7 +412,7 @@ function travelTo(id) {
   sound.play('teleport')
   setTimeout(() => {
     placeCar(z.pad.x - z.dir.x * 3, z.pad.z - z.dir.z * 3, Math.atan2(z.dir.x, z.dir.z))
-    burst(player.pos.clone().setY(0.5), z.color, 40, 9)
+    burst(_p.copy(player.pos).setY(0.5), z.color, 40, 9)
     openPanel(id)
   }, 180)
 }
@@ -411,19 +425,24 @@ prompt.addEventListener('click', interact)
 function respawn(msg, props = false) {
   placeCar(SPAWN.x, SPAWN.z, SPAWN.heading)
   if (props) physics?.resetProps()
-  burst(player.pos.clone().setY(0.6), '#22d3ee', 40, 8)
+  burst(_p.copy(player.pos).setY(0.6), '#22d3ee', 40, 8)
   sound.play('teleport')
   if (msg) toast(msg)
 }
 
 function jump() {
   if (state !== 'play' || panelOpen || !player.grounded) return
-  player.vy = 12.5
+  jumpAsked = -Infinity
+  player.vy = DRIVE.jump
   player.grounded = false
   player.jumped = true
+  companion?.event('jump')
   sound.play('jump')
-  burst(player.pos.clone().setY(0.2), '#a5f3fc', 14, 5, 0.18, 8, 0.6)
+  burst(_p.copy(player.pos).setY(player.pos.y + 0.2), '#a5f3fc', 14, 5, 0.18, 8, 0.6)
 }
+
+const refreshGraphicsMenu = mountGraphicsMenu($('#btn-gfx'), quality)
+releaseFocusAfterClick(hud)
 
 // sound toggle
 const btnSound = $('#btn-sound')
@@ -450,14 +469,14 @@ const face = new FaceControl({
     faceStatus.classList.toggle('err', !!isError)
   },
 })
+function closeFace() {
+  face.stop()
+  facePanel.classList.remove('open')
+  $('#btn-face').classList.remove('on')
+  faceReverse = 0
+}
 async function toggleFace() {
-  if (face.state !== 'off') {
-    face.stop()
-    facePanel.classList.remove('open')
-    $('#btn-face').classList.remove('on')
-    faceReverse = 0
-    return
-  }
+  if (face.state !== 'off') return closeFace()
   facePanel.classList.add('open')
   $('#btn-face').classList.add('on')
   const ok = await face.start()
@@ -472,7 +491,9 @@ $('#btn-face').addEventListener('click', () => {
   sound.unlock()
   toggleFace()
 })
-$('#face-off').addEventListener('click', () => toggleFace())
+// always closes: after a refusal, "Turn off" must not ask for the camera again
+$('#face-off').addEventListener('click', closeFace)
+window.addEventListener('pagehide', closeFace)
 $('#face-recal').addEventListener('click', () => face.recalibrate())
 const meter = (id) => $(`#m-${id} i`)
 const meters = { steer: meter('steer'), smile: meter('smile'), jaw: meter('jaw'), brow: meter('brow'), pucker: meter('pucker') }
@@ -494,6 +515,150 @@ function updateFaceHud() {
       : face.face
         ? `${Math.round(face.fps)} FPS · ${face.inferMs.toFixed(1)} ms`
         : 'searching…'
+}
+
+/* ================================================================ vision mode */
+
+// Loaded on first use: visitors who never open it never download it.
+let vision = null
+let visionLoading = null
+let visionOn = false
+const btnVision = $('#btn-vision')
+async function toggleVision() {
+  if (state !== 'play') return
+  visionOn = !visionOn
+  btnVision.setAttribute('aria-pressed', String(visionOn))
+  sound.play(visionOn ? 'open' : 'close')
+  if (!vision && visionOn) {
+    visionLoading ??= import('./vision/index.js').then(async ({ VisionMode }) => {
+      const v = new VisionMode({
+        scene, camera, renderer, composer, ctx, shards, player, quality, hud, isTouch, reducedMotion,
+        getPhysics: () => physics,
+        getInput: () => driveInput,
+        getNearZone: () => nearZone,
+      })
+      await v.prepare()
+      vision = v
+    })
+    try {
+      await visionLoading
+    } catch (err) {
+      console.error('Vision Mode failed to load', err)
+      visionLoading = null
+      visionOn = false
+      btnVision.setAttribute('aria-pressed', 'false')
+      toast('Vision Mode could not be loaded. Check your connection and try again.')
+      return
+    }
+  }
+  vision?.set(visionOn, elapsed)
+  if (visionOn) companion?.event('vision')
+}
+btnVision.addEventListener('click', toggleVision)
+
+/* ================================================================ project holograms */
+
+// The viewer and each demo are separate downloads, fetched when a visitor opens one.
+let holo = null
+let faceWasOn = false
+async function openHologram(button) {
+  const id = button.dataset.holo
+  const project = [...PROJECTS, ...HACKATHONS].find((p) => p.holo === id)
+  if (!project || button.getAttribute('aria-busy') === 'true') return
+  button.setAttribute('aria-busy', 'true')
+  try {
+    if (!holo) {
+      const { HoloViewer } = await import('./holo/viewer.js')
+      holo ??= new HoloViewer({ renderer, composer, renderPass, quality, sound, reducedMotion, onClose: afterHologram })
+    }
+    await holo.open(id, { name: HOLOGRAMS[id].title, links: project.links ?? [project.link] })
+    if (!holo.active) return
+    holo.opener = button
+    // nothing can be driven in here, so the camera should not keep watching
+    faceWasOn = face.state !== 'off'
+    if (faceWasOn) closeFace()
+    sound.updateEngine({ speed: 0, throttle: 0, boost: 0, airborne: false, revs: 0, skid: 0 })
+  } catch (err) {
+    console.error('Hologram failed to load', err)
+    toast('The hologram could not be loaded. Check your connection and try again.')
+  } finally {
+    button.removeAttribute('aria-busy')
+  }
+}
+function afterHologram() {
+  last = performance.now()
+  keys.clear()
+  holo.opener?.focus({ preventScroll: true })
+  if (faceWasOn) toast('Face Drive was switched off while the hologram was open.', 4000)
+  if (holo.opener) companion?.event('hologram', holo.opener.dataset.holo)
+}
+panelBody.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-holo]')
+  if (b) openHologram(b)
+})
+
+/* ================================================================ companion drone */
+
+// A download of its own, fetched behind the intro unless the visitor has switched the drone off before.
+let companion = null
+let companionLoading = null
+let companionOn = localStorage.getItem('sd_companion') !== 'off'
+const btnCompanion = $('#btn-companion')
+function syncCompanionBtn() {
+  btnCompanion.setAttribute('aria-pressed', String(companionOn))
+  btnCompanion.title = companionOn ? 'Hide the companion drone (C)' : 'Bring the companion drone back (C)'
+}
+syncCompanionBtn()
+function loadCompanion() {
+  companionLoading ??= import('./companion/index.js').then(async ({ Companion }) => {
+    const c = new Companion({
+      scene, camera, renderer, composer, ctx, shards, player, visited, particles, sound, hud, isTouch, reducedMotion,
+      rover: rover.root,
+      getPhysics: () => physics,
+      getNear: () => nearZone?.id ?? null,
+      isReading: () => panelOpen || helpOpen || state !== 'play',
+      act: companionAction,
+    })
+    await c.prepare()
+    companion = c
+  })
+  companionLoading.catch(() => (companionLoading = null)) // the next try starts afresh
+  return companionLoading
+}
+/** The drone joins once the visitor is driving; called again whenever that may have become true. */
+function callCompanion(first) {
+  if (state === 'play') companion?.set(companionOn, { first })
+}
+async function toggleCompanion() {
+  if (state !== 'play') return
+  companionOn = !companionOn
+  localStorage.setItem('sd_companion', companionOn ? 'on' : 'off')
+  syncCompanionBtn()
+  sound.play(companionOn ? 'open' : 'close')
+  if (!companion && companionOn) {
+    try {
+      await loadCompanion()
+    } catch (err) {
+      console.error('The companion failed to load', err)
+      companionOn = false
+      localStorage.setItem('sd_companion', 'off')
+      syncCompanionBtn()
+      toast('The companion could not be loaded. Check your connection and try again.')
+      return
+    }
+  }
+  callCompanion(false)
+}
+btnCompanion.addEventListener('click', toggleCompanion)
+function companionAction({ type, id }) {
+  if (state !== 'play') return
+  if (type === 'go') return travelTo(id)
+  // a hologram opens from its button, so that closing it leads back to the project
+  const zone = PROJECTS.some((p) => p.holo === id) ? 'projects' : 'hackathons'
+  openPanel(zone)
+  const button = panelBody.querySelector(`[data-holo="${id}"]`)
+  button.scrollIntoView({ block: 'center' })
+  openHologram(button)
 }
 
 /* ================================================================ minimap */
@@ -561,8 +726,27 @@ function snapCamera() {
 
 /* ================================================================ cinematic */
 
-let cine = null
+let cine = null // the sequence that is playing
 const caps = $('#cine-caps')
+function setCamera(eye, target) {
+  camera.position.copy(eye)
+  lookTarget.copy(target)
+  camera.lookAt(target)
+}
+function playCine(sequence, captions = '') {
+  cine = sequence
+  state = 'cine'
+  keys.clear()
+  prompt.classList.remove('show')
+  document.body.classList.add('cine')
+  caps.innerHTML = `${captions}<button class="cap-skip">Skip ⏭</button>`
+  caps.querySelector('.cap-skip').addEventListener('click', () => sequence.skip())
+}
+function endCine() {
+  cine = null
+  document.body.classList.remove('cine')
+  caps.innerHTML = ''
+}
 function startCinematic() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   const about = ctx.zones.find((z) => z.id === 'about').landmark
@@ -570,36 +754,29 @@ function startCinematic() {
   const end = desiredCamera(new THREE.Vector3())
   const pathPts = [camera.position.clone(), V(30, 120, 70), V(-46, 34, -4), V(-30, 16, -52), V(4, 11, -58), V(20, 9, -18), V(6, 7.5, 18), end]
   const lookPts = [lookTarget.clone(), V(0, 0, 0), contact.clone().setY(10), about.clone().setY(8), about.clone().setY(6), V(0, 9, -4), V(0, 3, 6), playerLook(new THREE.Vector3())]
-  cine = {
-    t0: elapsed,
-    dur: 8.2,
-    path: new THREE.CatmullRomCurve3(pathPts, false, 'centripetal'),
-    look: new THREE.CatmullRomCurve3(lookPts, false, 'centripetal'),
-  }
-  document.body.classList.add('cine')
-  caps.innerHTML = `
+  const path = new THREE.CatmullRomCurve3(pathPts, false, 'centripetal')
+  const look = new THREE.CatmullRomCurve3(lookPts, false, 'centripetal')
+  const duration = 8.2
+  playCine(new Sequence({
+    duration,
+    update(t) {
+      const k = t / duration
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+      setCamera(path.getPointAt(e), look.getPointAt(e))
+    },
+    done: endIntro,
+  }), `
     <p class="cap cap-1" style="--d:0.6s"><span>${'SATYABRATA DAS'.split('').map((c, i) => `<b style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</b>`).join('')}</span></p>
     <p class="cap cap-2" style="--d:3.1s">Computer Vision · Machine Learning · Real-time Systems</p>
-    <p class="cap cap-3" style="--d:5.6s">Six sections to explore. <em>Your move.</em></p>
-    <button class="cap-skip">Skip ⏭</button>`
-  caps.querySelector('.cap-skip').addEventListener('click', endCinematic)
+    <p class="cap cap-3" style="--d:5.6s">Six sections to explore. <em>Your move.</em></p>`)
 }
-function updateCinematic() {
-  const k = Math.min(1, (elapsed - cine.t0) / cine.dur)
-  const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
-  camera.position.copy(cine.path.getPointAt(e))
-  lookTarget.copy(cine.look.getPointAt(e))
-  camera.lookAt(lookTarget)
-  if (k >= 1) endCinematic()
-}
-function endCinematic() {
-  if (state !== 'cine') return
-  cine = null
+function endIntro() {
+  endCine()
   state = 'play'
-  document.body.classList.remove('cine')
-  caps.innerHTML = ''
+  quality.retry()
   snapCamera()
   hud.classList.add('show')
+  callCompanion(true)
   setTimeout(() => {
     if (!localStorage.getItem('sd_help_seen')) openHelp()
     const id = location.hash.slice(1)
@@ -608,21 +785,112 @@ function endCinematic() {
   }, 400)
 }
 
+/* ================================================================ the ending */
+
+// Twelve shards, one sequence. It is a download of its own, fetched when the last few are near.
+let completion = null
+let completionLoading = null
+let complete = false // every shard has been found, now or on an earlier visit
+let rewardDue = false
+let visionPaused = false
+/** Resolves either way; `completion` tells how it went. */
+function loadCompletion() {
+  completionLoading ??= import('./finale/index.js').then(async ({ Completion }) => {
+    const made = new Completion({
+      scene, camera, shards, sound, particles, icon, calm: reducedMotion,
+      actions: { other: enterOtherWorld, stay: closeReward, again: () => { closeReward(); rewardDue = true } },
+    })
+    await compileScene(renderer, made.group, camera, composer.sceneTarget, { world: scene })
+    made.hide()
+    scene.add(made.group)
+    completion = made
+    if (complete && !rewardDue) made.restore()
+  }).catch((err) => {
+    console.warn('The ending could not be loaded', err)
+    completionLoading = null
+  })
+  return completionLoading
+}
+
+/** Play the ending, for the first time or again. */
+async function celebrate() {
+  rewardDue = false
+  await loadCompletion()
+  if (!completion) {
+    fireworks(player.pos.clone().setY(18), 6)
+    sound.play('complete')
+    toast(`<b>All ${shards.length} shards found.</b> You're thorough. So am I. <a href="#" data-contact>Let's talk →</a>`, 7000)
+    return
+  }
+  if (state !== 'play' || panelOpen || helpOpen) return (rewardDue = true) // something was opened meanwhile
+  visionPaused = visionOn
+  if (visionOn) toggleVision()
+  toastEl.classList.remove('show')
+  const show = () => {
+    endCine()
+    state = 'reward'
+    document.body.classList.add('rewarded')
+    hud.inert = true
+    completion.reward.open(`${shards.length} of ${shards.length} shards · ${visited.size} of ${ZONES.length} sections explored`)
+  }
+  const from = { eye: camera.position.clone(), target: lookTarget.clone() }
+  const sequence = completion.sequence({
+    from, cam: setCamera,
+    formed: () => fireworks(new THREE.Vector3(0, 26, 0), 5),
+    done: show,
+  })
+  playCine(sequence)
+  if (reducedMotion) sequence.skip()
+}
+function closeReward() {
+  if (state !== 'reward') return
+  completion.reward.close()
+  document.body.classList.remove('rewarded')
+  hud.inert = false
+  state = 'play'
+  if (reducedMotion) snapCamera()
+  canvas.focus({ preventScroll: true })
+  if (visionPaused) toggleVision()
+}
+
+/** Leave for the ancient valley. This page and its island are gone before the next one loads. */
+function enterOtherWorld() {
+  sound.play('teleport')
+  $('#passing').classList.add('on')
+  setTimeout(() => passTo(`${import.meta.env.BASE_URL}quest/`, 'world'), reducedMotion ? 60 : 520)
+}
+onReturn(() => $('#passing').classList.remove('on'))
+
+/** Put back what this visitor found before. */
+function restoreProgress() {
+  shards.forEach((s, i) => {
+    s.taken = progress.has('shards', i)
+    s.mesh.visible = s.halo.visible = !s.taken
+  })
+  shardsTaken = shards.filter((s) => s.taken).length
+  shardCount.textContent = `${shardsTaken}/${shards.length}`
+  complete = shardsTaken === shards.length
+  for (const z of ZONES) if (progress.has('visited', z.id)) showVisited(z.id)
+}
+
 /* ================================================================ loop */
 
 let shards = []
 let shardsTaken = 0
 let fireworksUntil = 0
+const fireworksAt = new THREE.Vector3()
+function fireworks(at, seconds) {
+  fireworksAt.copy(at)
+  fireworksUntil = elapsed + seconds
+}
 let shake = 0
 let lastThud = 0
-const ACC = 26
-const TURN = 2.3
-const GRAVITY = 32
+const driveInput = { fwd: 0, steer: 0, boost: false, brake: 0 }
 let last = performance.now()
 let elapsed = 0
 let frameNo = 0
-const _wp = new THREE.Vector3()
 let faceReverse = 0
+let jumpAsked = -Infinity
 
 function updatePlayer(dt) {
   let fwd = 0
@@ -656,24 +924,17 @@ function updatePlayer(dt) {
       faceBoost = face.boost
       if (face.consumeJump()) jump()
     }
-    if (down('Space')) jump()
+    // a tap can start and end between two frames: remember it briefly so it is never lost
+    if (down('Space') || performance.now() - jumpAsked < 140) jump()
   }
   const boost = (down('ShiftLeft', 'ShiftRight') || faceBoost || (joy.active && Math.hypot(joy.x, joy.y) > 0.95)) && fwd > 0
-  const max = boost ? 34 : 20
-
-  if (fwd !== 0 && player.grounded) player.speed += fwd * ACC * (boost ? 1.5 : 1) * dt
-  else if (player.grounded) player.speed *= Math.exp(-2.2 * dt)
-  else player.speed *= Math.exp(-0.15 * dt)
-  player.speed = THREE.MathUtils.clamp(player.speed, -10, Math.max(max, player.grounded ? max : Math.abs(player.speed)))
-  if (faceBrake && player.grounded) player.speed = Math.max(0, player.speed - 45 * faceBrake * dt)
-
-  const grip = THREE.MathUtils.clamp(player.speed / 7, -1, 1) * (player.grounded ? 1 : 0.35)
-  player.heading += steer * TURN * grip * dt
+  Object.assign(driveInput, { fwd, steer, boost, brake: faceBrake })
+  stepDrive(player, driveInput, dt)
   player.steerVis = THREE.MathUtils.lerp(player.steerVis, steer, 1 - Math.exp(-10 * dt))
 
   const fx = Math.sin(player.heading)
   const fz = Math.cos(player.heading)
-  player.vy -= GRAVITY * dt
+  player.vy -= DRIVE.gravity * dt
   const desired = { x: fx * player.speed * dt, y: player.vy * dt, z: fz * player.speed * dt }
 
   if (physics) {
@@ -684,8 +945,9 @@ function updatePlayer(dt) {
         const impact = Math.min(1, -player.vy / 25)
         player.springV -= impact * 4
         sound.play('land', 0.4 + impact)
-        burst(player.pos.clone().setY(player.pos.y + 0.1), '#a5f3fc', 10 + impact * 20, 6, 0.16, 10, 0.5)
+        effects.land(player.pos, impact)
         shake = Math.max(shake, impact * 0.5)
+        companion?.event('land', { impact, air: player.air })
       }
       player.grounded = true
       player.jumped = false
@@ -701,15 +963,17 @@ function updatePlayer(dt) {
     // wall hits
     const want = Math.hypot(desired.x, desired.z)
     const got = Math.hypot(res.mv.x, res.mv.z)
-    if (res.hitStatic && want > 1e-4 && got / want < 0.6 && Math.abs(player.speed) > 3) {
+    const { hit } = res
+    if (hit && Math.hypot(hit.x - player.pos.x, hit.z - player.pos.z) > 4) Object.assign(hit, { x: player.pos.x + fx * 1.6, y: player.pos.y + 0.8, z: player.pos.z + fz * 1.6 })
+    if (hit && want > 1e-4 && got / want < 0.6 && Math.abs(player.speed) > 3) {
       const ratio = got / want
       if (Math.abs(player.speed) > 10) {
         shake = Math.min(1, Math.abs(player.speed) / 30)
         sound.play('hit', Math.min(1, Math.abs(player.speed) / 30))
-        burst(new THREE.Vector3(player.pos.x + fx * 1.6, player.pos.y + 1, player.pos.z + fz * 1.6), '#fde68a', 14, 6, 0.15, 10, 0.5)
+        effects.sparks(hit.x, hit.y, hit.z, hit.nx, hit.nz, Math.min(1, Math.abs(player.speed) / 30), fx * player.speed, fz * player.speed)
       }
       player.speed *= ratio < 0.15 ? -0.25 : Math.max(0.3, ratio)
-    }
+    } else if (hit && Math.abs(player.speed) > 5) effects.scrape(dt, hit.x, hit.y, hit.z, hit.nx, hit.nz, fx * player.speed, fz * player.speed)
     if (res.hitDynamic && Math.abs(player.speed) > 4 && elapsed - lastThud > 0.15) {
       lastThud = elapsed
       sound.play('thud', Math.min(1, Math.abs(player.speed) / 25))
@@ -733,64 +997,84 @@ function updatePlayer(dt) {
     player.falling = true
     sound.play('fall')
   }
-  if (player.pos.y < -45) respawn('You drove off the island. Back at the start.')
-
-  updateCarVisual(dt, fwd, boost)
-  sound.updateEngine(player.speed, Math.abs(fwd), boost, !player.grounded)
-
-  // dust / boost trail
-  if (player.grounded && Math.abs(player.speed) > 6 && Math.random() < (boost ? 1 : 0.5)) {
-    const side = Math.random() > 0.5 ? 1 : -1
-    const back = new THREE.Vector3(player.pos.x - fx * 1.5 + fz * side * 0.9, player.pos.y + 0.25, player.pos.z - fz * 1.5 - fx * side * 0.9)
-    const col = boost ? _c.set('#f472b6').multiplyScalar(3) : _c.set('#67e8f9').multiplyScalar(0.9)
-    emit(back, new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 2), col.clone(), 0.7, boost ? 0.3 : 0.2, 2)
+  if (player.pos.y < -45) {
+    respawn('You drove off the island. Back at the start.')
+    companion?.event('fell')
   }
-  return boost
+
+  dynamics.update(dt, { speed: player.speed, steer, fwd, boost, brake: faceBrake, grounded: player.grounded })
+  updateCarVisual(dt, fwd, boost)
+  gauge.update(player.speed, boost)
+  sound.updateEngine({ speed: player.speed, throttle: Math.abs(fwd), boost: dynamics.boost, airborne: !player.grounded, revs: dynamics.revs, skid: dynamics.skid })
+  effects.update(dt, elapsed, camera.position, contacts, { speed: player.speed, heading: player.heading, yaw: rover.root.rotation.y, boost, grounded: player.grounded }, dynamics)
 }
+
+const gauge = new SpeedGauge($('.map-dial'), $('#speed-now'))
+const contacts = rover.wheels.map(() => ({ x: 0, y: 0, z: 0, touching: false }))
+const rise = [0, 0, 0, 0] // ground height under each wheel, relative to the car
+const spring = [0]
+const springV = [0]
+const TIP_ON = glow('#f472b6', 3)
+const TIP_OFF = glow('#f472b6', 0.6)
 
 function updateCarVisual(dt, fwd, boost) {
   const { root, body, wheels, tip, glowDisc, flames } = rover
+  const d = dynamics
+  const yaw = player.heading + d.slide[0] // the tail steps out in a slide; the path does not change
   // per-wheel suspension via ground raycasts
-  const h = []
-  for (const w of wheels) {
-    let off = -0.3
-    if (physics && player.grounded) {
-      physics.worldPoint({ x: w.x, z: w.z }, player.heading, _wp.set(player.pos.x, 0, player.pos.z))
-      const gy = physics.groundAt(_wp.x, player.pos.y + 1.4, _wp.z, 2.6)
-      off = gy === null ? -0.3 : THREE.MathUtils.clamp(gy - player.pos.y, -0.4, 0.8)
-    }
-    h.push(off)
-  }
-  const [fl, fr, rl, rr] = h // order: (-x,+z), (+x,+z), (-x,-z), (+x,-z)
-  const pitch = player.grounded ? Math.atan2((fl + fr) / 2 - (rl + rr) / 2, 2.13) : root.rotation.x * -1 * 0.98 - 0.002
-  const roll = player.grounded ? Math.atan2((fr + rr) / 2 - (fl + rl) / 2, 1.96) : root.rotation.z * 0.98
-  const k = 1 - Math.exp(-12 * dt)
-  root.position.copy(player.pos)
-  root.position.y += player.grounded ? Math.max(0, Math.min(...h)) : 0
-  root.rotation.y = player.heading
-  root.rotation.x = THREE.MathUtils.lerp(root.rotation.x, -pitch, k)
-  root.rotation.z = THREE.MathUtils.lerp(root.rotation.z, roll, k)
-
-  // body spring
-  player.springV += (-90 * player.spring - 9 * player.springV) * dt
-  player.spring += player.springV * dt
-  body.position.y = player.spring * 0.25 + Math.sin(elapsed * 30) * 0.012 * Math.min(1, Math.abs(player.speed) / 10)
-  body.rotation.x = THREE.MathUtils.lerp(body.rotation.x, -fwd * 0.04 * Math.sign(player.speed || 1), 1 - Math.exp(-6 * dt))
-  body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, -player.steerVis * Math.abs(player.speed) * 0.005, 1 - Math.exp(-6 * dt))
-
-  const mean = h.reduce((a, b) => a + b, 0) / 4
   wheels.forEach((w, i) => {
-    w.w.rotation.x += (player.speed * dt) / 0.46
-    if (w.front) w.pivot.rotation.y = player.steerVis * 0.45
-    const target = player.grounded ? w.baseY + THREE.MathUtils.clamp(h[i] - mean, -0.2, 0.2) : w.baseY - 0.16
-    w.pivot.position.y = THREE.MathUtils.lerp(w.pivot.position.y, target, 1 - Math.exp(-18 * dt))
+    const c = contacts[i]
+    let off = -0.3
+    c.touching = false
+    if (player.grounded) {
+      _p.set(player.pos.x + w.x * Math.cos(yaw) + w.z * Math.sin(yaw), 0, player.pos.z - w.x * Math.sin(yaw) + w.z * Math.cos(yaw))
+      const gy = physics ? physics.groundAt(_p.x, player.pos.y + 1.4, _p.z, 2.6) : 0
+      if (gy !== null) {
+        off = THREE.MathUtils.clamp(gy - player.pos.y, -0.4, 0.8)
+        Object.assign(c, { x: _p.x, y: gy, z: _p.z, touching: true })
+      }
+    }
+    rise[i] = off
   })
-  tip.material.color.copy(glow('#f472b6', Math.sin(elapsed * 6) > 0 ? 3 : 0.6))
+  const [fl, fr, rl, rr] = rise // order: (-x,+z), (+x,+z), (-x,-z), (+x,-z)
+  root.position.copy(player.pos)
+  root.rotation.y = yaw
+  if (player.grounded) {
+    root.position.y += Math.max(0, Math.min(fl, fr, rl, rr))
+    root.rotation.x = damp(root.rotation.x, -Math.atan2((fl + fr) / 2 - (rl + rr) / 2, 2.13), 12, dt)
+    root.rotation.z = damp(root.rotation.z, Math.atan2((fr + rr) / 2 - (fl + rl) / 2, 1.96), 12, dt)
+  } else {
+    // in the air: hold the take-off attitude and let the nose drop slowly
+    root.rotation.x = damp(root.rotation.x, 0.1, 0.22, dt)
+    root.rotation.z = damp(root.rotation.z, 0, 0.22, dt)
+  }
+
+  // body: bounces on landing, squats under power, dives under braking, leans in corners
+  const v = Math.abs(player.speed)
+  spring[0] = player.spring
+  springV[0] = player.springV
+  springTo(spring, springV, [0], dt, 90, 9)
+  player.spring = spring[0]
+  player.springV = springV[0]
+  body.position.y = player.spring * 0.25 + Math.sin(elapsed * 30) * 0.012 * Math.min(1, v / 10)
+  body.rotation.x = damp(body.rotation.x, -THREE.MathUtils.clamp(d.accel / 26, -1.4, 1.4) * 0.045, 7, dt)
+  body.rotation.z = damp(body.rotation.z, -player.steerVis * (v * 0.005 + d.slip * 0.045), 6, dt)
+
+  const mean = (fl + fr + rl + rr) / 4
+  wheels.forEach((w, i) => {
+    w.w.rotation.x = (w.w.rotation.x + (player.speed * dt) / WHEEL_RADIUS) % (Math.PI * 2)
+    if (w.front) w.pivot.rotation.y = player.steerVis * 0.45 - d.slide[0] * 1.6 // counter-steer in a slide
+    const target = player.grounded ? w.baseY + THREE.MathUtils.clamp(rise[i] - mean, -0.2, 0.2) : w.baseY - 0.16
+    w.pivot.position.y = damp(w.pivot.position.y, target, 18, dt)
+  })
+  tip.material.color.copy(Math.sin(elapsed * 6) > 0 ? TIP_ON : TIP_OFF)
   glowDisc.visible = player.grounded
-  const fl2 = boost ? 1 + Math.random() * 0.5 : Math.max(0.001, Math.abs(fwd) * 0.25 * Math.min(1, Math.abs(player.speed) / 10))
+  glowDisc.material.opacity = 0.62 + 0.38 * Math.max(d.revs, d.boost)
+  const flame = boost ? 1.25 + wobble(elapsed * 2.2, 1) * 0.25 : Math.abs(fwd) * (0.12 + d.revs * 0.22) * Math.min(1, v / 10)
   flames.forEach((f) => {
-    const s = THREE.MathUtils.lerp(f.scale.z, fl2, 0.4)
-    f.scale.set(Math.max(0.001, s * 0.9 + 0.1), Math.max(0.001, s * 0.9 + 0.1), s)
+    const s = Math.max(0.001, damp(f.scale.z, flame, 30, dt))
+    f.scale.set(s * 0.9 + 0.1, s * 0.9 + 0.1, s)
+    f.visible = s > 0.02
   })
 }
 
@@ -813,7 +1097,7 @@ function updateZones() {
 }
 
 function updateShards(t, dt) {
-  for (const s of shards) {
+  for (const [i, s] of shards.entries()) {
     if (s.taken) continue
     s.mesh.rotation.y += dt * 2
     s.mesh.position.y = 1.3 + Math.sin(t * 2.5 + s.phase) * 0.25
@@ -822,6 +1106,7 @@ function updateShards(t, dt) {
       s.taken = true
       s.mesh.visible = s.halo.visible = false
       shardsTaken++
+      progress.add('shards', i)
       burst(s.mesh.position, '#f0abfc', 36, 9)
       shardCount.textContent = `${shardsTaken}/${shards.length}`
       const el = $('#shards')
@@ -829,18 +1114,20 @@ function updateShards(t, dt) {
       void el.offsetWidth
       el.classList.add('pop')
       if (shardsTaken === shards.length) {
-        fireworksUntil = t + 6
+        complete = rewardDue = true
+        progress.finish()
         sound.play('complete')
-        toast(`<b>All ${shards.length} shards found.</b> You're thorough. So am I. <a href="#" data-contact>Let's talk →</a>`, 7000)
+        toast(`<b>All ${shards.length} shards found.</b>`, 2400)
       } else {
         sound.play('shard')
         toast(`Shard collected <b>${shardsTaken}/${shards.length}</b>`, 1400)
       }
+      companion?.event('shard')
     }
   }
   if (t < fireworksUntil && Math.random() < dt * 4) {
     const cols = ZONES.map((z) => z.color)
-    const p = new THREE.Vector3(player.pos.x + (Math.random() - 0.5) * 40, 18 + Math.random() * 12, player.pos.z + (Math.random() - 0.5) * 40)
+    const p = new THREE.Vector3(fireworksAt.x + (Math.random() - 0.5) * 40, fireworksAt.y + Math.random() * 12, fireworksAt.z + (Math.random() - 0.5) * 40)
     burst(p, cols[Math.floor(Math.random() * cols.length)], 60, 16, 0.35, 4, 1.8)
     sound.play('firework')
   }
@@ -854,8 +1141,12 @@ toastEl.addEventListener('click', (e) => {
 
 const _desired = new THREE.Vector3()
 const _origin = new THREE.Vector3(0, 2, 0)
-function updateCamera(dt, boost) {
-  if (state === 'cine') return updateCinematic()
+const _shake = new THREE.Vector3()
+function updateCamera(dt) {
+  camera.position.sub(_shake) // last frame's shake never feeds into the follow motion
+  _shake.set(0, 0, 0)
+  if (state === 'cine') return cine.step(dt)
+  if (state === 'reward') return completion.hold(setCamera)
   if (state !== 'play') {
     const a = elapsed * 0.05
     _desired.set(Math.sin(a) * 92, 38 + Math.sin(elapsed * 0.2) * 6, Math.cos(a) * 92)
@@ -870,18 +1161,32 @@ function updateCamera(dt, boost) {
   if (camera.position.y < player.pos.y + 1.2 && !player.falling) camera.position.y = player.pos.y + 1.2
   playerLook(camTarget)
   lookTarget.lerp(camTarget, 1 - Math.exp(-8 * dt))
-  if (shake > 0) {
-    camera.position.x += (Math.random() - 0.5) * shake
-    camera.position.y += (Math.random() - 0.5) * shake
-    shake = Math.max(0, shake - dt * 3)
-  }
   camera.lookAt(lookTarget)
-  camera.fov = THREE.MathUtils.lerp(camera.fov, boost ? 66 : 55, 1 - Math.exp(-4 * dt))
-  camera.updateProjectionMatrix()
+  if (shake > 0) {
+    if (!reducedMotion) camera.position.add(_shake.set(wobble(elapsed, 1), wobble(elapsed, 2), 0).multiplyScalar(shake * shake * 0.32))
+    shake = Math.max(0, shake - dt * 2.6)
+  }
+  if (Math.abs(camera.fov - dynamics.fov[0]) > 0.01) {
+    camera.fov = dynamics.fov[0]
+    camera.updateProjectionMatrix()
+  }
 }
 
 function frame() {
   const now = performance.now()
+  if (holo?.active) {
+    // the island waits: only the hologram is simulated and drawn
+    const dt = Math.min((now - last) / 1000, 0.05)
+    last = now
+    elapsed += dt
+    holo.update(dt, elapsed)
+    composer.render()
+    return
+  }
+  // nothing needs 60+ FPS while a panel or the help card is being read
+  const reading = panelOpen || helpOpen
+  if (reading && now - last < 31) return
+  if (!reading) quality.frame(now - last)
   const dt = Math.min((now - last) / 1000, 0.05)
   last = now
   elapsed += dt
@@ -889,12 +1194,19 @@ function frame() {
 
   face.update(now)
   for (const u of ctx.updaters) u(elapsed, dt)
-  const boost = updatePlayer(dt)
+  updatePlayer(dt)
   physics?.step(dt)
   updateZones()
   updateShards(elapsed, dt)
-  updateParticles(dt)
-  updateCamera(dt, boost)
+  particles.update(dt)
+  updateCamera(dt)
+  companion?.update(dt, elapsed)
+  completion?.update(dt, state === 'play')
+  if (state === 'play') {
+    if (shardsTaken >= shards.length - 4 && !completionLoading) loadCompletion()
+    if (rewardDue && !panelOpen && !helpOpen) celebrate()
+  }
+  vision?.update(dt, elapsed)
 
   ctx.sky.position.copy(camera.position)
   moonLight.position.copy(player.pos).add(MOON_OFFSET)
@@ -913,22 +1225,38 @@ function onResize() {
   const h = window.innerHeight
   camera.aspect = w / h
   camera.updateProjectionMatrix()
+  renderer.setPixelRatio(quality.pixelRatio)
   renderer.setSize(w, h)
+  composer.setPixelRatio(quality.pixelRatio)
   composer.setSize(w, h)
-  bloom.setSize(w, h)
+  // bloom is measured in its own pixels: size it from the display, not from the current
+  // render resolution, so the glow keeps its width when Auto changes resolution
+  const k = Math.min(window.devicePixelRatio, 2) * quality.settings.bloom
+  bloom.setSize(w * k, h * k)
 }
-window.addEventListener('resize', onResize)
+let shownRatio = window.devicePixelRatio
+window.addEventListener('resize', () => {
+  if (window.devicePixelRatio === shownRatio) return onResize()
+  shownRatio = window.devicePixelRatio
+  quality.refresh()
+})
+guardContext(canvas, {
+  onLost: () => renderer.setAnimationLoop(null),
+  onRestored: () => {
+    buildEnvironment()
+    last = performance.now()
+    renderer.setAnimationLoop(frame)
+  },
+})
 
 function start() {
   if (state !== 'intro') return
   sound.unlock()
   $('#intro').classList.add('gone')
   if (reducedMotion) {
-    state = 'cine'
-    endCinematic()
+    endIntro()
     return
   }
-  state = 'cine'
   sound.play('whoosh')
   startCinematic()
 }
@@ -946,6 +1274,14 @@ title.innerHTML = title.textContent
 if (lowPower) $('#intro-hint').hidden = false
 
 async function boot() {
+  const from = arrivedFrom()
+  const loading = new LoadProgress({
+    bar: $('#intro-bar'),
+    status: $('#intro-status'),
+    stages: { fonts: 1, world: 3, physics: 4, assets: 2, shaders: 4 },
+  })
+  const assets = trackAssets(manager, (f) => loading.set('assets', f))
+  loading.set('fonts', 0, 'Building the island…')
   const fontsReady = document.fonts
     ? Promise.race([
         Promise.all([document.fonts.load('800 64px "Bricolage Grotesque"'), document.fonts.load('600 32px "JetBrains Mono"')]),
@@ -953,54 +1289,70 @@ async function boot() {
       ])
     : Promise.resolve()
   const physicsModule = import('./physics.js')
+  physicsModule.catch(() => {}) // handled below; this only avoids an early "unhandled" warning
   await fontsReady
+  loading.set('fonts', 1)
 
-  let assetsDone = false
-  let physicsDone = false
-  const bar = $('#intro-bar')
-  const status = $('#intro-status')
-  const tryReady = () => {
-    if (!assetsDone || !physicsDone || state !== 'loading') return
-    state = 'intro'
-    bar.style.width = '100%'
-    status.textContent = 'World ready.'
-    document.body.classList.add('ready')
-    const btn = $('#intro-start')
-    btn.disabled = false
-    btn.focus({ preventScroll: true })
-  }
-  manager.onProgress = (_u, loaded, total) => {
-    bar.style.width = `${Math.round((loaded / total) * 85)}%`
-    status.textContent = `Loading assets ${loaded}/${total}`
-  }
-  manager.onLoad = () => {
-    assetsDone = true
-    tryReady()
-  }
-  setTimeout(() => {
-    assetsDone = true
-    tryReady()
-  }, 8000)
-
-  buildWorld(ctx)
+  const pause = timeSlicer()
+  let built = 0
+  await buildWorld(ctx, () => {
+    loading.set('world', ++built / 10)
+    return pause()
+  })
   buildVegetation(ctx)
   shards = buildShards(ctx, 12)
-  shardCount.textContent = `0/${shards.length}`
-  renderer.setAnimationLoop(frame)
+  restoreProgress()
+  loading.set('world', 1, 'Starting physics…')
 
   try {
-    status.textContent = 'Starting physics…'
     const { createPhysics } = await physicsModule
     physics = await createPhysics(ctx)
     physics.teleportCar(SPAWN.x, 0, SPAWN.z)
   } catch (err) {
     console.error('Physics failed to start', err)
   }
-  physicsDone = true
-  tryReady()
+  loading.set('physics', 1, 'Preparing materials…')
+
+  ctx.sky.userData.dynamic = true
+  for (const s of shards) s.mesh.userData.dynamic = true
+  for (const p of physics?.props ?? []) p.mesh.userData.dynamic = true
+  ctx.animated = findAnimated(scene, ctx.updaters)
+  batchStatic(scene, { skip: ctx.animated, cell: 40, keep: (o) => !!o.userData.zone })
+
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
+  await compileScene(renderer, scene, camera, composer.sceneTarget, { onProgress: (f) => loading.set('shaders', f) })
+  loading.set('assets', 0, 'Loading images…')
+  await assets.settled(8000)
+  await gpuIdle(renderer)
+  await uploadTextures(renderer, scene)
+  applyQuality()
+  loading.set('assets', 0.95, 'Drawing the first frame…')
+  await warmUp(renderer, composer, scene, camera)
+  last = performance.now()
+  renderer.setAnimationLoop(frame)
+
+  loading.set('assets', 1)
+  state = 'intro'
+  const ready = shardsTaken ? `Welcome back. ${shardsTaken} of ${shards.length} shards found.` : from ? 'You stepped out of the valley. The island is ready.' : 'World ready.'
+  $('#intro-status').textContent = assets.failed.length ? `${ready} Some images could not be loaded.` : ready
+  document.body.classList.add('ready')
+  const btn = $('#intro-start')
+  btn.disabled = false
+  btn.focus({ preventScroll: true })
+  if (companionOn) {
+    // nobody asked for it yet, so a failed download stays quiet; the button tries again
+    loadCompanion().then(() => callCompanion(true), (err) => {
+      console.warn('The companion is not available', err)
+      companionOn = false
+      syncCompanionBtn()
+    })
+  }
 
   // dev-only test hook (stripped from production builds)
-  if (import.meta.env.DEV) window.__world = { player, physics, face, sound, ctx, placeCar, toggleFace, get state() { return state } }
+  if (import.meta.env.DEV) window.__world = { player, physics, face, sound, ctx, placeCar, toggleFace, toggleVision, dynamics, effects, particles, rover, contacts, keys, get vision() { return vision }, get holo() { return holo }, get companion() { return companion }, visited, progress, lookTarget, celebrate: () => (rewardDue = true), get cine() { return cine }, get completion() { return completion }, get shards() { return shards }, quality, renderer, composer, scene, camera, get state() { return state } }
 }
 
-boot()
+boot().catch((err) => {
+  console.error(err)
+  showFallback({ title: 'The world didn’t finish loading', text: 'Something went wrong while building it. Reloading may help.', retry: true })
+})

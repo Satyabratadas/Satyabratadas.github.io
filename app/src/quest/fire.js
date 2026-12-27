@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { WIND, gustAt, weather } from './nature/weather.js'
 
 const HALF_WIDTH = 0.9
 const HEIGHT = 2.35
@@ -12,6 +13,7 @@ function fireMaterial(lowPower, phase) {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       time: { value: phase },
       strength: { value: 1 },
+      lean: { value: new THREE.Vector2() },
     },
     transparent: true,
     depthWrite: false,
@@ -32,6 +34,7 @@ function fireMaterial(lowPower, phase) {
       #include <fog_pars_fragment>
       uniform float time;
       uniform float strength;
+      uniform vec2 lean;
       varying vec3 vPoint;
       varying vec3 vEye;
 
@@ -52,7 +55,7 @@ function fireMaterial(lowPower, phase) {
 
       vec4 sampleFire(vec3 p) {
         float y = p.y / max(strength, 0.25);
-        vec2 bend = vec2(0.105 + sin(time * 2.3 - y * 4.1) * 0.16, cos(time * 1.9 - y * 3.7) * 0.15);
+        vec2 bend = lean + vec2(sin(time * 2.3 - y * 4.1), cos(time * 1.9 - y * 3.7)) * 0.15;
         vec2 across = p.xz - bend * y;
         float radius = length(across);
         vec3 flow = vec3(across.x * 3.9, y * 2.7 - time * 4.7, across.y * 3.9);
@@ -145,6 +148,7 @@ export function flame(ctx, parent, x, y, z, scale, lit = true) {
   group.add(volume)
 
   let strength = lit ? 1 : 0
+  let flare = 0
   const f = { group, volume, lit, world: new THREE.Vector3(), flicker: strength }
   f.setLit = (value) => {
     f.lit = value
@@ -154,14 +158,27 @@ export function flame(ctx, parent, x, y, z, scale, lit = true) {
       f.flicker = 0
     }
   }
+  /** Burn brighter for a moment, as when it catches. */
+  f.flare = (k = 1) => (flare = k)
   f.setLit(lit)
   coalMaterial.emissiveIntensity = strength * 0.6
+  let blown = null // which way the wind blows, seen from inside this (turned) flame
   ctx.updaters.push((t, dt) => {
     if (f.lit) strength = Math.min(1, strength + dt * 1.8)
-    f.flicker = strength * (0.86 + 0.09 * Math.sin(t * 7.7 + phase) + 0.05 * Math.sin(t * 15.1 + phase * 2))
+    if (!blown) {
+      group.updateWorldMatrix(true, false)
+      const e = group.matrixWorld.elements
+      f.world.setFromMatrixPosition(group.matrixWorld)
+      blown = new THREE.Vector2(WIND.x * e[0] + WIND.z * e[2], WIND.x * e[8] + WIND.z * e[10]).normalize()
+    }
+    if (!f.lit) return
+    const gust = gustAt(f.world.x, f.world.z, t) * weather.uWind.value
+    material.uniforms.lean.value.copy(blown).multiplyScalar(0.05 + 0.19 * gust)
+    flare *= Math.exp(-2.4 * dt)
+    f.flicker = strength * (0.86 + 2.2 * flare - 0.12 * gust + (0.09 + 0.08 * gust) * Math.sin(t * 7.7 + phase) + 0.05 * Math.sin(t * 15.1 + phase * 2))
     coalMaterial.emissiveIntensity = f.flicker * 0.66
     material.uniforms.time.value = t + phase
-    material.uniforms.strength.value = strength
+    material.uniforms.strength.value = strength * (1 + 0.16 * flare)
   })
   ctx.flames.push(f)
   return f

@@ -1,18 +1,33 @@
 // The Chronicle: an on-foot, ancient-world take on the portfolio.
 // Walk a sunlit valley, read the temples, light six flames and gather sun relics.
 import * as THREE from 'three'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 import { Pass } from 'three/examples/jsm/postprocessing/Pass.js'
-import { buildWorld, SITES, SUN_DIR, WATER_Y, HERO_H, HERO_RADIUS, overPond } from './world.js'
-import { buildHero, animateHero, animateMantle, playOnce } from './hero.js'
+import { buildWorld, SITES, WATER_Y, HERO_H, HERO_RADIUS, overPond } from './world.js'
+import { buildHero, animateHero, animateMantle, footOf, playOnce } from './hero.js'
+import { Nature } from './nature/index.js'
+import { SunShafts } from './nature/shafts.js'
+import { dress, installHaze } from './nature/surface.js'
+import { SUN_DIR, WIND, gustAt, weather } from './nature/weather.js'
+import { Inscriptions } from './rites/inscriptions.js'
+import { flameRite } from './rites/ignite.js'
+import { Seal } from './rites/seal.js'
 import { QuestSound } from './audio.js'
 import { renderPanel } from '../world/panels.js'
 import { bindStatsPanel } from '../world/live.js'
 import { icon } from '../world/icons.js'
+import { Quality, isSoftwareRenderer } from '../shared/quality.js'
+import { Pipeline, followShadow, setShadowSize } from '../shared/pipeline.js'
+import { LoadProgress, compileScene, gpuIdle, trackAssets, uploadTextures, warmUp } from '../shared/loading.js'
+import { createRenderer, guardContext, showFallback } from '../shared/fallback.js'
+import { Progress } from '../shared/progress.js'
+import { arrivedFrom, onReturn, passTo } from '../shared/portal.js'
+import { mountSaved } from '../shared/saved.js'
+import { Sequence, skips } from '../shared/sequence.js'
+import { isForControl, mountGraphicsMenu, releaseFocusAfterClick, pauseSoundWhenHidden } from '../shared/hud.js'
 import '../world/world.css'
 import './quest.css'
 
@@ -33,17 +48,22 @@ const TEMPLE = {
 
 /* ================================================================ renderer */
 
+installHaze() // before the first shader is built
+
 const canvas = $('#scene')
-let renderer
-try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-  if (!renderer.getContext()) throw new Error('no context')
-} catch {
-  $('#intro-status').textContent = 'Your browser can’t run the 3D world. Taking you to the classic portfolio…'
-  setTimeout(() => location.replace('/'), 2800)
-  throw new Error('WebGL unavailable')
-}
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.5 : 2))
+const renderer = createRenderer(THREE, canvas)
+const quality = new Quality({
+  lowPower,
+  software: isSoftwareRenderer(renderer.getContext()),
+  levels: {
+    // shafts: samples per ray · mirror: pond reflection as a share of the screen · motes and life: 0 to 1
+    high: { samples: 4, shadow: 4096, ao: 0.5, bloom: 1, grass: 1, shafts: 14, mirror: 0.5, motes: 1, life: 1 },
+    medium: { samples: 2, shadow: 2048, ao: 0.4, bloom: 0.75, grass: 0.65, shafts: 8, mirror: 0.35, motes: 0.6, life: 0.7 },
+    low: { samples: 0, shadow: 1024, ao: 0, bloom: 0.5, grass: 0.3, shafts: 0, mirror: 0, motes: 0.35, life: 0.45 },
+  },
+  onChange: () => applyQuality(),
+})
+renderer.setPixelRatio(quality.pixelRatio)
 renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
@@ -53,10 +73,9 @@ renderer.toneMappingExposure = 0.62
 const scene = new THREE.Scene()
 scene.fog = new THREE.Fog('#d9b496', 70, 340)
 const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1500)
-camera.position.set(-70, 55, 130)
+camera.position.set(0, 44, 97) // on the intro orbit, with the valley in view
 
-const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: lowPower ? 2 : 4 })
-const composer = new EffectComposer(renderer, rt)
+const composer = new Pipeline(renderer, quality.settings.samples)
 composer.addPass(new RenderPass(scene, camera))
 
 // ambient occlusion: contact shadows in corners, under columns and between stones.
@@ -92,21 +111,39 @@ if (!lowPower) {
     visibleFx.length = 0
   }))
 }
+let shafts = null // needs the depth the AO pass draws, so phones go without
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.5, 5)
 composer.addPass(bloom)
 composer.addPass(new OutputPass())
 
 /* ================================================================ lights */
 
-scene.add(new THREE.HemisphereLight('#c9d4ff', '#6a5236', 1.1))
+const skyLight = new THREE.HemisphereLight('#c9d4ff', '#6a5236', 1.1)
+scene.add(skyLight)
 const sun = new THREE.DirectionalLight('#ffc98e', 5.2)
 sun.castShadow = true
-sun.shadow.mapSize.set(lowPower ? 1024 : 4096, lowPower ? 1024 : 4096)
+sun.shadow.mapSize.setScalar(quality.settings.shadow)
 Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 260 })
 sun.shadow.bias = -0.0003
 sun.shadow.normalBias = 0.04
 sun.shadow.radius = 3
 scene.add(sun, sun.target)
+if (gtao) {
+  shafts = new SunShafts({ camera, sun, depth: () => gtao.enabled && gtao.depthTexture })
+  composer.insertPass(shafts, composer.passes.indexOf(bloom))
+}
+const SUN_OFFSET = SUN_DIR.clone().multiplyScalar(110)
+
+function applyQuality() {
+  const s = quality.settings
+  composer.setSamples(s.samples)
+  setShadowSize(sun, s.shadow)
+  if (gtao) gtao.enabled = s.ao > 0
+  shafts?.setSteps(s.shafts)
+  if (ctx.grass) ctx.grass.density = s.grass
+  onResize()
+  refreshGraphicsMenu()
+}
 
 // a small pool of flickering firelights, handed to the flames nearest the hero
 const fireLights = Array.from({ length: lowPower ? 3 : 6 }, () => {
@@ -121,8 +158,16 @@ const manager = new THREE.LoadingManager()
 const ctx = { scene, manager, lowPower, updaters: [] }
 const sound = new QuestSound()
 
-const hero = buildHero({ manager })
+let nature = null // the living side of the valley, once it is built
+let inscriptions = null // the carvings that light up with the flames
+let discoveries = null // the optional puzzles, loaded in the background
+let discoveriesTried = 0
+let passage = null // the quest's ending and the way to the other world, loaded when it comes near
+const progress = new Progress('quest')
+
+const hero = buildHero({ manager, dress })
 scene.add(hero.root, hero.blob)
+hero.root.userData.dynamic = true
 
 const SPAWN = { x: 2.5, z: 10.5, facing: Math.PI }
 const P = {
@@ -137,6 +182,7 @@ const P = {
   coyote: 0,
   jumpBuf: 0,
   visY: 0.2,
+  speed: 0,
   wading: false,
   swimming: false,
 }
@@ -146,6 +192,7 @@ let panelOpen = false
 let helpOpen = false
 let welcomePending = false
 let elapsed = 0
+const focus = new THREE.Vector3() // where shadows and firelight are needed: the hero, or what a cinematic shows
 
 /* ================================================================ particles */
 
@@ -200,48 +247,7 @@ function updateParticles(dt) {
   pMesh.instanceMatrix.needsUpdate = true
 }
 
-// golden dust motes drifting around the hero
-const MOTES = lowPower ? 160 : 380
-const moteGeo = new THREE.BufferGeometry()
-const motePos = new Float32Array(MOTES * 3)
-for (let i = 0; i < MOTES; i++) motePos.set([(Math.random() - 0.5) * 50, Math.random() * 14, (Math.random() - 0.5) * 50], i * 3)
-moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3))
-const moteTex = (() => {
-  const c = document.createElement('canvas')
-  c.width = c.height = 64
-  const g = c.getContext('2d')
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-  grd.addColorStop(0, 'rgba(255,240,200,1)')
-  grd.addColorStop(0.4, 'rgba(255,200,120,0.5)')
-  grd.addColorStop(1, 'rgba(255,180,90,0)')
-  g.fillStyle = grd
-  g.fillRect(0, 0, 64, 64)
-  return new THREE.CanvasTexture(c)
-})()
-const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ size: 0.22, map: moteTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffd9a0' }))
-motes.frustumCulled = false
-scene.add(motes)
-fxObjects.push(pMesh, motes, hero.blob)
-function updateMotes(t, dt) {
-  const a = moteGeo.attributes.position
-  for (let i = 0; i < MOTES; i++) {
-    let x = a.array[i * 3] + Math.sin(t * 0.3 + i) * dt * 0.4 + dt * 0.5
-    let y = a.array[i * 3 + 1] + Math.sin(t * 0.7 + i * 1.3) * dt * 0.2
-    let z = a.array[i * 3 + 2] + Math.cos(t * 0.25 + i) * dt * 0.4
-    const dx = x - P.pos.x
-    const dz = z - P.pos.z
-    if (dx > 25) x -= 50
-    if (dx < -25) x += 50
-    if (dz > 25) z -= 50
-    if (dz < -25) z += 50
-    if (y > P.pos.y + 14) y -= 14
-    if (y < P.pos.y) y += 14
-    a.array[i * 3] = x
-    a.array[i * 3 + 1] = y
-    a.array[i * 3 + 2] = z
-  }
-  a.needsUpdate = true
-}
+fxObjects.push(pMesh, hero.blob)
 
 /* ================================================================ input */
 
@@ -249,10 +255,11 @@ const keys = new Set()
 const joy = { x: 0, y: 0, active: false }
 const MOVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || isForControl(e)) return
   if (MOVE_KEYS.includes(e.code) && !panelOpen) e.preventDefault()
   if (state === 'intro' && (e.code === 'Enter' || e.code === 'Space')) return start()
-  if (state === 'cine') return endCinematic()
+  if (state === 'cine') return skips(e, cine) ? cine.skip() : undefined
+  if (state === 'riddle') return discoveries.key(e)
   if (helpOpen) {
     if (['Escape', 'Enter', 'Space', 'KeyH'].includes(e.code)) closeHelp()
     return
@@ -271,6 +278,7 @@ window.addEventListener('keydown', (e) => {
 })
 window.addEventListener('keyup', (e) => keys.delete(e.code))
 window.addEventListener('blur', () => keys.clear())
+pauseSoundWhenHidden(sound)
 const down = (...c) => c.some((k) => keys.has(k))
 
 // Mouse look. Click the scene to capture the cursor (pointer lock): moving the mouse
@@ -305,7 +313,8 @@ document.addEventListener('mousemove', (e) => {
   if (locked) look(e.movementX, e.movementY, 0.0026)
 })
 canvas.addEventListener('pointerdown', (e) => {
-  if (state === 'cine') return endCinematic()
+  if (state === 'cine') return cine.skip()
+  if (state === 'riddle') return discoveries.tap(e)
   if (locked) return
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }
   cam.dragging = true
@@ -410,6 +419,7 @@ questList.addEventListener('click', (e) => {
   if (b) travelTo(b.dataset.zone)
 })
 $('#quest-toggle').addEventListener('click', () => $('#quest-log').classList.toggle('collapsed'))
+if (isTouch && matchMedia('(max-width: 860px), (max-height: 500px)').matches) $('#quest-log').classList.add('collapsed')
 $('#btn-stats').addEventListener('click', () => state === 'play' && openPanel('stats'))
 
 // compass
@@ -418,13 +428,15 @@ const marks = [
   ...['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'].map((t, i) => ({ b: (i * Math.PI) / 4, html: `<span class="c-dir ${t.length === 1 ? 'major' : ''}">${t}</span>` })),
   ...SITES.map((s) => ({ b: Math.atan2(s.x, -s.z), site: s, html: `<span class="c-site" style="--zc:${s.color}">${icon(s.id, 16)}<em></em></span>` })),
 ]
-for (const m of marks) {
+function addMark(m) {
+  if (!marks.includes(m)) marks.push(m)
   m.el = document.createElement('div')
   m.el.className = 'c-mark'
   m.el.innerHTML = m.html
   compass.appendChild(m.el)
   m.dist = m.el.querySelector('em')
 }
+marks.forEach(addMark)
 function updateCompass() {
   const heading = -cam.yaw
   for (const m of marks) {
@@ -494,6 +506,7 @@ const helpEl = $('#help')
 function openHelp() {
   releaseLock()
   helpOpen = true
+  refreshSaved()
   keys.clear()
   helpEl.classList.add('open')
   helpEl.setAttribute('aria-hidden', 'false')
@@ -510,9 +523,28 @@ function closeHelp() {
     welcome()
   }
 }
+const refreshSaved = mountSaved($('#help-saved'), {
+  summary() {
+    if (progress.empty) return ''
+    const { found } = progress.data
+    return `Kept in this browser: ${lit.size} of ${SITES.length} flames, ${relicsTaken} of ${ctx.relics.length} sun relics, ${found.length} of ${SITES.length} discoveries.`
+  },
+  finished: () => complete,
+  replay() {
+    closeHelp()
+    finaleDue = true
+  },
+  reset() {
+    progress.reset()
+    window.location.reload()
+  },
+})
 $('#help-ok').addEventListener('click', closeHelp)
 $('#btn-help').addEventListener('click', openHelp)
 helpEl.addEventListener('click', (e) => e.target === helpEl && closeHelp())
+
+const refreshGraphicsMenu = mountGraphicsMenu($('#btn-gfx'), quality)
+releaseFocusAfterClick(hud)
 
 // sound toggle
 const btnSound = $('#btn-sound')
@@ -538,6 +570,7 @@ function say(lines, onDone) {
   dlg.i = 0
   dlg.onDone = onDone ?? null
   dlg.active = true
+  document.body.classList.add('talking')
   showLine()
   dlgEl.classList.add('show')
 }
@@ -565,6 +598,7 @@ function advanceDialog() {
 }
 function closeDialog() {
   dlg.active = false
+  document.body.classList.remove('talking')
   sound.stopVoice()
   dlgEl.classList.remove('show')
   const cb = dlg.onDone
@@ -596,48 +630,176 @@ dlgEl.addEventListener('click', advanceDialog)
 const lit = new Set()
 const narrated = new Set()
 let relicsTaken = 0
-let finaleAt = 0
+let complete = false // the ending has played, or had played on an earlier visit
+let finaleDue = false
 
+const seal = new Seal()
+
+function showFlames() {
+  for (const b of questList.querySelectorAll('[data-zone]')) b.classList.toggle('lit', lit.has(b.dataset.zone))
+  $('#flame-count').textContent = `${lit.size}/6`
+  ctx.obelisk.runeMat.color.set('#ffb347').multiplyScalar((0.4 + lit.size * 0.45) * 2.6)
+}
+
+function setCamera(eye, target) {
+  camera.position.copy(eye)
+  lookTarget.copy(target)
+  camera.lookAt(target)
+}
+
+/** Wake a temple's flame, with the full rite unless the visitor prefers no motion. */
 function lightFlame(id) {
   if (lit.has(id)) return
+  cine?.skip() // one rite at a time
   lit.add(id)
+  progress.add('flames', id)
   const site = SITES.find((s) => s.id === id)
-  for (const f of [ctx.templeFlames[id], ctx.plazaFlames[id]]) {
-    f.setLit(true)
-    f.group.getWorldPosition(f.world)
-    for (let i = 0; i < 12; i++) emitFireSpark(f, 1.65)
+  const announce = () => {
+    showFlames()
+    seal.show(lit, site, TEMPLE[id].name)
   }
-  sound.play('flame')
-  questList.querySelector(`[data-zone="${id}"]`)?.classList.add('lit')
-  $('#flame-count').textContent = `${lit.size}/6`
-  ctx.obelisk.runeMat.color.copy(new THREE.Color('#ffb347').multiplyScalar((0.4 + lit.size * 0.45) * 2.6))
-  if (lit.size === SITES.length) {
-    finale()
-  } else {
-    toast(`The flame of the <b style="color:${site.color}">${TEMPLE[id].name}</b> awakens · <b>${lit.size}/6</b>`, 3200)
+  const after = () => (finaleDue ||= lit.size === SITES.length)
+  if (reducedMotion) {
+    for (const f of [ctx.templeFlames[id], ctx.plazaFlames[id]]) f.setLit(true)
+    sound.play('flame')
+    announce()
+    after()
+    return
   }
+  playCine(flameRite({
+    id, ctx, inscriptions, nature, sound, emit, focus,
+    cam: setCamera,
+    onPlaza: announce,
+    done: () => {
+      endCine()
+      after()
+    },
+  }))
 }
 
-function finale() {
-  finaleAt = elapsed
-  ctx.obelisk.beam.visible = true
-  sound.play('complete')
-  setTimeout(
-    () =>
-      say([
-        { voice: 'finale-1', text: 'All six flames burn as one. The obelisk wakes, and the valley remembers.' },
-        { voice: 'finale-2', text: 'You have read the whole chronicle of <b>Satyabrata Das</b>. His story is still being written.' },
-        { voice: 'finale-3', text: 'Perhaps you are part of the next chapter. The <b>Signal Tower</b> will carry your message to him.' },
-      ]),
-    1200,
-  )
-  toast('<b>The Chronicle is complete.</b> <a href="#" data-contact>Send word to the Seeker →</a>', 9000)
+/** Put back what this visitor lit and found before. */
+function restoreProgress() {
+  SITES.forEach((s, i) => {
+    if (!progress.has('flames', s.id)) return
+    lit.add(s.id)
+    narrated.add(s.id)
+    for (const f of [ctx.templeFlames[s.id], ctx.plazaFlames[s.id]]) f.setLit(true)
+    inscriptions.restore(i)
+  })
+  ctx.relics.forEach((r, i) => {
+    r.taken = progress.has('relics', i)
+    r.g.visible = !r.taken
+  })
+  relicsTaken = ctx.relics.filter((r) => r.taken).length
+  $('#relic-count').textContent = `${relicsTaken}/${ctx.relics.length}`
+  showFlames()
+  seal.sync(lit)
 }
-toastEl.addEventListener('click', (e) => {
-  if (e.target.closest('[data-contact]')) {
-    e.preventDefault()
-    openPanel('contact')
+
+/* ---------------------------------------------------------------- the ending */
+
+let passageLoad = null
+/** Fetch and prepare the ending ahead of time. It resolves either way; `passage` tells how it went. */
+function loadPassage() {
+  passageLoad ??= import('./passage/index.js').then(async ({ Passage }) => {
+    const made = new Passage({ ctx, scene, camera, sun, sky: skyLight, inscriptions, nature, sound, emit, calm: reducedMotion })
+    await compileScene(renderer, made.group, camera, composer.sceneTarget, { world: scene })
+    made.forget()
+    scene.add(made.group)
+    fxObjects.push(...made.effects)
+    passage = made
+  }).catch((err) => {
+    console.warn('The ending could not be loaded', err)
+    passageLoad = null
+  })
+  return passageLoad
+}
+
+/** The way out appears in the quest log, on the compass and at the portal itself. */
+function showWayOut() {
+  complete = true
+  $('#btn-portal').hidden = false
+  if (!passage || ctx.landmarks.portal) return
+  ctx.landmarks.portal = { x: passage.place.x, z: passage.place.z }
+  ctx.interacts.push({ ...passage.place, r: 3.6, kind: 'portal', label: 'Enter the island of light', color: '#8fd8ff' })
+  addMark({ b: 0, site: { id: 'portal' }, html: `<span class="c-site" style="--zc:#8fd8ff">${icon('spark', 16)}<em></em></span>` })
+}
+
+/** Play the ending, for the first time or again. */
+async function finale() {
+  finaleDue = false
+  await loadPassage()
+  if (state !== 'play' || panelOpen || helpOpen || travelling) return (finaleDue = true) // something was opened meanwhile
+  const first = !progress.data.done
+  progress.finish()
+  const after = () => {
+    showWayOut()
+    if (!first) return toast('Step through the portal, or stay as long as you like.', 4200)
+    setTimeout(() => say([
+      { voice: 'finale-1', text: 'All six flames burn as one. The obelisk wakes, and the valley remembers.' },
+      { voice: 'finale-2', text: 'You have read the whole chronicle of <b>Satyabrata Das</b>. His story is still being written.' },
+      { voice: 'finale-3', text: 'Perhaps you are part of the next chapter. The <b>Signal Tower</b> will carry your message to him.' },
+      ...(passage && reducedMotion ? [{ who: 'Inscription', color: '#ffcf7a', text: passage.steps.map((x) => `<b>${x.year}</b> ${x.theme}`).join(' · ') }] : []),
+      { who: 'Inscription', color: '#8fd8ff', text: 'Beyond the ring lies the island of light: the same story, told by a machine. Step through when you are ready.' },
+    ]), 1200)
+    toast('<b>The Chronicle is complete.</b> <a href="#" data-contact>Send word to the Seeker →</a>', 9000)
   }
+  if (!passage || reducedMotion) {
+    // no camera move: the valley simply is as the ending leaves it
+    ctx.obelisk.beam.visible = true
+    passage?.restore()
+    sound.play('complete')
+    return after()
+  }
+  if (dlg.active) closeDialog()
+  placeHero(passage.stand.x, passage.stand.z, passage.facing)
+  const rest = { eye: camera.position.clone(), target: lookTarget.clone() }
+  playCine(passage.finale({
+    rest, focus,
+    cam: setCamera,
+    captions: caps,
+    done: () => {
+      endCine()
+      cam.curDist = cam.wantDist // the flight ended exactly on the hero's own view
+      after()
+    },
+  }), passage.captions())
+}
+
+/** Leave for the other world. This page and its valley are gone before the next one loads. */
+function enterPortal() {
+  if (state !== 'play') return
+  const go = () => {
+    fade.classList.add('on')
+    setTimeout(() => passTo(`${import.meta.env.BASE_URL}world/`, 'quest'), 480)
+  }
+  if (panelOpen) closePanel()
+  if (dlg.active) closeDialog()
+  toastEl.classList.remove('show')
+  fade.classList.add('neon')
+  if (passage?.open && !reducedMotion) {
+    playCine(passage.leave({ from: { eye: camera.position.clone(), target: lookTarget.clone() }, cam: setCamera, done: go }))
+  } else {
+    state = 'cine'
+    cine = new Sequence({ duration: 0.05, done: go })
+  }
+}
+$('#btn-portal').addEventListener('click', enterPortal)
+onReturn(() => {
+  fade.classList.remove('on', 'neon')
+  if (!complete) return
+  if (state === 'cine') endCine()
+  placeHero(passage?.stand.x ?? SPAWN.x, passage?.stand.z ?? SPAWN.z, passage?.facing ?? SPAWN.facing)
+})
+
+toastEl.addEventListener('click', (e) => {
+  const link = e.target.closest('a')
+  if (!link) return
+  if (link.dataset.contact !== undefined) openPanel('contact')
+  else if (link.dataset.replay !== undefined && state === 'play') finaleDue = true
+  else return
+  e.preventDefault()
+  toastEl.classList.remove('show')
 })
 
 function oracleHint() {
@@ -659,6 +821,7 @@ function findInteract() {
   let best = null
   let bd = Infinity
   for (const it of ctx.interacts) {
+    if (it.kind === 'portal' && !passage.open) continue
     if (it.minY !== undefined && P.pos.y < it.minY) continue
     if (it.minY === undefined && P.pos.y > 5) continue
     const d = Math.hypot(P.pos.x - it.x, P.pos.z - it.z)
@@ -670,7 +833,7 @@ function findInteract() {
   if (best !== nearI) {
     nearI = best
     if (best && state === 'play') {
-      const color = best.zone ? SITES.find((s) => s.id === best.zone).color : '#7ff3ff'
+      const color = best.zone ? SITES.find((s) => s.id === best.zone).color : best.color ?? '#7ff3ff'
       promptEl.innerHTML = `${isTouch ? 'Tap' : '<kbd>E</kbd>'} <span>${best.label}</span>`
       promptEl.style.setProperty('--zc', color)
       promptEl.classList.add('show')
@@ -682,8 +845,10 @@ function interact() {
   if (state !== 'play' || panelOpen || P.mantle || !nearI) return false
   playOnce(hero, 'Interact')
   if (nearI.kind === 'zone') openPanel(nearI.zone, nearI.focus)
+  else if (nearI.kind === 'riddle') startDiscovery(nearI.zone)
+  else if (nearI.kind === 'portal') enterPortal()
   else if (nearI.kind === 'oracle') oracleHint()
-  else if (nearI.kind === 'obelisk')
+  else if (nearI.kind === 'obelisk') {
     say([
       {
         who: 'Inscription',
@@ -691,17 +856,68 @@ function interact() {
         text: `"Here stands the Chronicle of the Seeker. Light the six flames and the stone shall speak." <b>${lit.size}/6</b> flames burn.`,
       },
     ])
+    if (complete) toast('<a href="#" data-replay>Watch the ending again →</a>', 6000)
+  }
   return true
 }
 function useKey() {
   if (state !== 'play') return
-  if (nearI && (!dlg.active || nearI.kind === 'zone')) {
+  if (nearI && (!dlg.active || nearI.kind === 'zone' || nearI.kind === 'riddle')) {
     if (dlg.active) closeDialog()
     return interact()
   }
   if (dlg.active) advanceDialog()
 }
 promptEl.addEventListener('click', () => interact())
+
+/* -------------------------------------------------------------- discoveries */
+
+/** Fetch the optional puzzles once the visitor is walking. Without them the altars just stay quiet. */
+async function loadDiscoveries() {
+  if (discoveries || performance.now() < discoveriesTried) return
+  discoveriesTried = Infinity
+  try {
+    const { Discoveries } = await import('./discoveries/index.js')
+    discoveries = new Discoveries({
+      ctx, scene, camera, canvas, sound, emit, progress,
+      calm: reducedMotion,
+      names: Object.fromEntries(SITES.map((s) => [s.id, TEMPLE[s.id].name])),
+      prepare: (group) => compileScene(renderer, group, camera, composer.sceneTarget, { world: scene }),
+      found: (id) => markFound(id, true),
+      ended: () => {
+        state = 'play'
+        snapCamera()
+        cam.curDist = cam.wantDist * 1.4
+        canvas.focus({ preventScroll: true })
+      },
+      read: (id) => openPanel(id),
+      tell: (html) => toast(html, 3600),
+    })
+    for (const s of SITES) if (progress.has('found', s.id)) markFound(s.id)
+  } catch (err) {
+    console.warn('The temple discoveries could not be loaded', err)
+    discoveriesTried = performance.now() + 20000
+  }
+}
+
+function startDiscovery(id) {
+  if (!discoveries) return
+  keys.clear()
+  releaseLock()
+  if (dlg.active) closeDialog()
+  promptEl.classList.remove('show')
+  nearI = null
+  state = 'riddle'
+  riddleTime = 0
+  discoveries.start(id)
+}
+let riddleTime = 0
+
+function markFound(id, isNew = false) {
+  const name = questList.querySelector(`[data-zone="${id}"] .q-name b`)
+  if (!name || name.querySelector('.q-found')) return
+  name.insertAdjacentHTML('beforeend', `<span class="q-found${isNew ? ' new' : ''}" title="Discovery made" aria-label="Discovery made">✦</span>`)
+}
 
 function narrate() {
   for (const s of SITES) {
@@ -737,9 +953,13 @@ function placeHero(x, z, facing) {
   snapCamera()
 }
 
+let travelling = false
 function travelTo(id, thenOpen = false) {
   const s = SITES.find((x) => x.id === id)
-  if (!s || state !== 'play') return
+  if (!s) return
+  if (state === 'cine') cine.skip() // reading comes first
+  if (state !== 'play') return
+  travelling = true
   if (panelOpen) closePanel()
   sound.play('travel')
   fade.classList.add('on')
@@ -750,6 +970,7 @@ function travelTo(id, thenOpen = false) {
     narrated.add(id)
     fade.classList.remove('on')
     burst(P.pos.clone().setY(P.pos.y + 0.6), s.color, 30, 5)
+    setTimeout(() => (travelling = false), 500)
     if (thenOpen) setTimeout(() => openPanel(id), 500)
     else say([{ voice: `site-${id}`, text: TEMPLE[id].lore, color: s.color }])
   }, 420)
@@ -770,6 +991,8 @@ const SWIM_SPEED = 2.25
 const FLOAT_Y = WATER_Y - 1.04
 const _wish = new THREE.Vector3()
 const _tgt = new THREE.Vector3()
+const _foot = new THREE.Vector3()
+const footing = (x, z) => ctx.collider.ground(x, z, P.pos.y)
 
 function startMantle(ledge) {
   const { edge, nx, nz, hangX, hangZ } = ledge
@@ -815,6 +1038,7 @@ function updateMantle(dt) {
 function updateHero(dt) {
   if (P.mantle) return updateMantle(dt)
   const playing = state === 'play' && !panelOpen && !helpOpen
+  const wasFacing = P.facing
   let ix = 0
   let iz = 0
   if (playing) {
@@ -825,6 +1049,8 @@ function updateHero(dt) {
       iz = -joy.y
     }
   }
+  // during a discovery the hero steps aside and watches
+  const aside = state === 'riddle' && (riddleTime += dt) < 2.5 ? discoveries.stand : null
   let len = Math.hypot(ix, iz)
   if (len > 1) {
     ix /= len
@@ -834,6 +1060,16 @@ function updateHero(dt) {
   const fx = -Math.sin(cam.yaw)
   const fz = -Math.cos(cam.yaw)
   _wish.set(fx * iz + Math.cos(cam.yaw) * ix, 0, fz * iz - Math.sin(cam.yaw) * ix)
+  if (aside) {
+    const away = Math.hypot(aside.x - P.pos.x, aside.z - P.pos.z)
+    if (away > 0.18) {
+      len = Math.min(1, away)
+      _wish.set(((aside.x - P.pos.x) / away) * len, 0, ((aside.z - P.pos.z) / away) * len)
+    } else {
+      const turn = aside.facing - P.facing
+      P.facing += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-6 * dt))
+    }
+  }
   const reaching = (P.grounded && P.jumpBuf > 0) || (P.jumped && P.vy > -5)
   if (playing && reaching && !P.swimming && len > 0.2) {
     const ledge = ctx.collider.ledge(P.pos, _wish.x / len, _wish.z / len)
@@ -843,7 +1079,7 @@ function updateHero(dt) {
     }
   }
   const stickRun = joy.active ? THREE.MathUtils.smoothstep(len, 0.8, 1) : 0
-  const run = down('ShiftLeft', 'ShiftRight') ? 1 : stickRun
+  const run = aside ? 0.22 : down('ShiftLeft', 'ShiftRight') ? 1 : stickRun
   const landSpeed = THREE.MathUtils.lerp(WALK_SPEED, 8.4, run)
   const max = P.swimming ? SWIM_SPEED : P.wading ? 1.1 : landSpeed
   _tgt.copy(_wish).multiplyScalar(max)
@@ -884,7 +1120,7 @@ function updateHero(dt) {
     (wasSwimming || (P.vy <= 0 && P.pos.y + (P.vy - G * dt) * dt <= WATER_Y - 0.35))
   if (P.swimming && !wasSwimming) {
     sound.play('splash', 1.5)
-    burst(P.pos.clone().setY(WATER_Y + 0.05), '#d8f6ff', 14, 3.5, 0.08, 6, 0.55)
+    nature.splash(P.pos, 0.3 + Math.min(0.7, -P.vy / 14), elapsed)
     P.vel.clampLength(0, SWIM_SPEED)
   }
 
@@ -897,7 +1133,7 @@ function updateHero(dt) {
     P.coyote = 0
     P.jumpBuf = 0
     sound.play('jump')
-    burst(P.pos.clone().setY(P.pos.y + 0.1), '#e8d2a8', 10, 3, 0.07, 6, 0.5)
+    nature.land(P.pos, 0.12, nature.surfaceAt(P.pos, P.wading), elapsed)
   }
   P.vy -= G * dt
   let ny = P.pos.y + P.vy * dt
@@ -920,9 +1156,9 @@ function updateHero(dt) {
     if (!P.grounded && P.air > 0.25) {
       const impact = Math.min(1, -P.vy / 18)
       hero.land = impact
-      const wet = inPond && g < WATER_Y
+      const wet = inPond && g < WATER_Y - 0.08
       sound.play(wet ? 'splash' : 'land', 0.4 + impact)
-      burst(P.pos.clone().setY((wet ? WATER_Y : g) + 0.05), wet ? '#bfefff' : '#e8d2a8', 8 + impact * 14, 3.5, 0.08, 8, 0.5)
+      nature.land(_foot.set(P.pos.x, g, P.pos.z), impact, nature.surfaceAt(_foot, wet), elapsed)
     }
     ny = g
     P.vy = 0
@@ -948,12 +1184,20 @@ function updateHero(dt) {
   if (Math.abs(P.visY - P.pos.y) > 1.2) P.visY = P.pos.y
   hero.root.position.set(P.pos.x, P.visY, P.pos.z)
   hero.root.rotation.y = P.facing
-  const step = animateHero(hero, { speed, grounded: P.grounded, swimming: P.swimming, vy: P.vy, dt })
-  const wet = P.wading || P.swimming
+  const turned = P.facing - wasFacing
+  const step = animateHero(hero, {
+    speed, grounded: P.grounded, swimming: P.swimming, vy: P.vy, dt, calm: reducedMotion, ground: footing,
+    push: (speed - P.speed) / Math.max(dt, 0.001),
+    turn: Math.atan2(Math.sin(turned), Math.cos(turned)) / Math.max(dt, 0.001),
+  })
+  P.speed = speed
   if (step) {
-    sound.play(wet ? 'splash' : 'step', Math.min(1, 0.4 + speed / 10))
-    if (wet) burst(P.pos.clone().setY(WATER_Y + 0.05), '#d8f6ff', 5, 2.5, 0.06, 6, 0.45)
-    else if (speed > 7) emit(P.pos.clone().setY(P.pos.y + 0.08), new THREE.Vector3((Math.random() - 0.5) * 1.5, 0.8, (Math.random() - 0.5) * 1.5), _c.set('#d9c09a').multiplyScalar(0.7).clone(), 0.6, 0.12, 0, 2)
+    const wet = P.wading || P.swimming
+    if (P.swimming) _foot.copy(P.pos)
+    else footOf(hero, step, _foot)
+    const surface = nature.surfaceAt(P.pos, wet)
+    sound.play(wet ? 'splash' : 'step', Math.min(1, 0.4 + speed / 10), { surface, inside: nature.echoes(P.pos) })
+    nature.step(_foot.setY(P.pos.y), step, elapsed, { surface, speed, facing: P.facing })
   }
   // blob shadow
   hero.blob.position.set(P.pos.x, g + 0.04, P.pos.z)
@@ -982,7 +1226,9 @@ function snapCamera() {
   camera.lookAt(lookTarget)
 }
 function updateCamera(dt) {
-  if (state === 'cine') return updateCinematic()
+  focus.copy(P.pos)
+  if (state === 'cine') return cine.step(dt)
+  if (state === 'riddle') return discoveries.view(dt, lookTarget)
   if (state !== 'play') {
     const a = elapsed * 0.04
     _want.set(Math.sin(a) * 95, 42 + Math.sin(elapsed * 0.2) * 5, Math.cos(a) * 95)
@@ -1013,8 +1259,31 @@ function updateCamera(dt) {
 
 /* ---------------------------------------------------------------- cinematic */
 
-let cine = null
+let cine = null // the sequence that is playing
 const caps = $('#cine-caps')
+function playCine(sequence, captions = '') {
+  cine = sequence
+  state = 'cine'
+  keys.clear()
+  releaseLock()
+  promptEl.classList.remove('show')
+  nearI = null
+  document.body.classList.add('cine')
+  caps.innerHTML = `${captions}<button class="cap-skip">Skip ⏭</button>`
+  caps.querySelector('.cap-skip').addEventListener('click', () => sequence.skip())
+}
+/** Hand the picture back to the hero's own camera, which settles in from a little further away. */
+function endCine() {
+  cine = null
+  state = 'play'
+  document.body.classList.remove('cine')
+  caps.innerHTML = ''
+  snapCamera()
+  cam.curDist = cam.wantDist * 1.4
+  hud.classList.add('show')
+  canvas.focus({ preventScroll: true })
+}
+
 function startCinematic() {
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   heroHead(_look)
@@ -1022,32 +1291,28 @@ function startCinematic() {
   const end = _look.clone().add(_want)
   const pts = [camera.position.clone(), V(-40, 34, 98), V(-6, 22, 70), V(16, 15, 34), V(8, 9, 22), end]
   const looks = [lookTarget.clone(), V(-30, 2, 60), V(0, 8, 55), V(0, 9, 0), V(0, 6, -10), _look.clone()]
-  cine = { t0: elapsed, dur: 10, path: new THREE.CatmullRomCurve3(pts, false, 'centripetal'), look: new THREE.CatmullRomCurve3(looks, false, 'centripetal') }
-  document.body.classList.add('cine')
-  caps.innerHTML = `
+  const path = new THREE.CatmullRomCurve3(pts, false, 'centripetal')
+  const gaze = new THREE.CatmullRomCurve3(looks, false, 'centripetal')
+  const duration = 10
+  playCine(new Sequence({
+    duration,
+    update(t) {
+      const k = t / duration
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
+      camera.position.copy(path.getPointAt(e))
+      lookTarget.copy(gaze.getPointAt(e))
+      camera.lookAt(lookTarget)
+    },
+    done: endIntro,
+  }), `
     <p class="cap cap-1" style="--d:0.5s"><span>${'THE CHRONICLE'.split('').map((c, i) => `<b style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</b>`).join('')}</span></p>
     <p class="cap cap-2" style="--d:3.2s">Long ago, in a valley of stone and sunlight, a seeker carved his journey into the earth.</p>
-    <p class="cap cap-3" style="--d:6.4s">Six temples. Six flames. <em>Your quest begins.</em></p>
-    <button class="cap-skip">Skip ⏭</button>`
-  caps.querySelector('.cap-skip').addEventListener('click', endCinematic)
+    <p class="cap cap-3" style="--d:6.4s">Six temples. Six flames. <em>Your quest begins.</em></p>`)
 }
-function updateCinematic() {
-  const k = Math.min(1, (elapsed - cine.t0) / cine.dur)
-  const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
-  camera.position.copy(cine.path.getPointAt(e))
-  lookTarget.copy(cine.look.getPointAt(e))
-  camera.lookAt(lookTarget)
-  if (k >= 1) endCinematic()
-}
-function endCinematic() {
-  if (state !== 'cine') return
-  cine = null
-  state = 'play'
-  document.body.classList.remove('cine')
-  caps.innerHTML = ''
-  snapCamera()
-  hud.classList.add('show')
-  canvas.focus({ preventScroll: true })
+function endIntro() {
+  endCine()
+  cam.curDist = cam.wantDist
+  quality.retry()
   setTimeout(() => {
     const id = location.hash.slice(1)
     if (SITES.some((s) => s.id === id)) return travelTo(id, true)
@@ -1059,6 +1324,7 @@ function endCinematic() {
 }
 
 function welcome() {
+  if (lit.size) return oracleHint() // somebody who has been here before
   say([
     { voice: 'intro-1', text: 'Welcome, traveler. You stand in the <b>Valley of Chronicles</b>.' },
     { voice: 'intro-2', text: 'Here lies the story of <b>Satyabrata Das</b>, a seeker of vision who builds machines that see.' },
@@ -1071,14 +1337,15 @@ function welcome() {
 
 function updateRelics(t, dt) {
   const cy = P.pos.y + 0.9
-  for (const r of ctx.relics) {
-    if (r.taken) continue
+  ctx.relics.forEach((r, i) => {
+    if (r.taken) return
     r.g.rotation.y += dt * 1.8
     r.g.position.y = r.y + Math.sin(t * 2.2 + r.phase) * 0.18
     if (Math.hypot(P.pos.x - r.x, P.pos.z - r.z) < 1.3 && Math.abs(cy - r.g.position.y) < 1.5) {
       r.taken = true
       r.g.visible = false
       relicsTaken++
+      progress.add('relics', i)
       burst(r.g.position, '#ffd27a', 40, 6, 0.1, 2, 1.4)
       sound.play('relic')
       $('#relic-count').textContent = `${relicsTaken}/${ctx.relics.length}`
@@ -1094,7 +1361,7 @@ function updateRelics(t, dt) {
       )
       if (relicsTaken === ctx.relics.length) sound.play('complete')
     }
-  }
+  })
 }
 
 const _fw = new THREE.Vector3()
@@ -1103,12 +1370,21 @@ function updateFireLights() {
   for (const f of ctx.flames) {
     if (!f.lit) continue
     f.group.getWorldPosition(_fw)
-    const d = (_fw.x - P.pos.x) ** 2 + (_fw.z - P.pos.z) ** 2
+    const d = (_fw.x - focus.x) ** 2 + (_fw.z - focus.z) ** 2
     if (d < 45 * 45) near.push({ f, d, x: _fw.x, y: _fw.y, z: _fw.z })
   }
   near.sort((a, b) => a.d - b.d)
+  const gate = passage?.portal.light
+  if (gate?.level) near.unshift({ gate })
   fireLights.forEach((l, i) => {
     const n = near[i]
+    l.color.set(n?.gate ? n.gate.color : '#ff8f45')
+    if (n?.gate) {
+      l.position.copy(n.gate)
+      l.intensity = n.gate.level
+      l.distance = 13
+      return
+    }
     if (!n) {
       l.intensity = 0
       return
@@ -1126,7 +1402,8 @@ function emitFireSpark(f, lift = 1) {
   const scale = f.group.scale.x
   sparkPos.set((Math.random() - 0.5) * 0.6, 0.53 + Math.random() * 0.3, (Math.random() - 0.5) * 0.6)
     .multiplyScalar(scale).add(f.world)
-  sparkVel.set((Math.random() - 0.34) * 0.64, 0.95 + Math.random() * 1.25, (Math.random() - 0.5) * 0.55)
+  const wind = 0.12 + 0.9 * gustAt(f.world.x, f.world.z, elapsed) * weather.uWind.value
+  sparkVel.set((Math.random() - 0.5) * 0.6 + WIND.x * wind, 0.95 + Math.random() * 1.25, (Math.random() - 0.5) * 0.6 + WIND.z * wind)
     .multiplyScalar(Math.sqrt(scale) * lift)
   emit(
     sparkPos, sparkVel,
@@ -1142,17 +1419,19 @@ function updateFire(t, dt) {
   for (const f of ctx.flames) {
     if (!f.lit) continue
     f.group.getWorldPosition(f.world)
-    const d = Math.hypot(f.world.x - P.pos.x, f.world.z - P.pos.z)
+    const d = Math.hypot(f.world.x - focus.x, f.world.z - focus.z)
     if (d > 38 || Math.random() > dt * (f.group.scale.x > 0.5 ? 3.1 : 0.95) * f.flicker) continue
     emitFireSpark(f)
   }
   // petals from the Tree of Knowledge
-  if (ctx.petalOrigin && Math.hypot(ctx.petalOrigin.x - P.pos.x, ctx.petalOrigin.z - P.pos.z) < 40 && Math.random() < dt * 6) {
+  if (ctx.petalOrigin && Math.hypot(ctx.petalOrigin.x - P.pos.x, ctx.petalOrigin.z - P.pos.z) < 40 && Math.random() < dt * (2 + 14 * gustAt(ctx.petalOrigin.x, ctx.petalOrigin.z, t) * weather.uWind.value)) {
+    // a gust shakes them loose, and carries them
     const a = Math.random() * Math.PI * 2
     const d = Math.random() * 4.5
+    const wind = 0.3 + 1.6 * gustAt(ctx.petalOrigin.x, ctx.petalOrigin.z, t) * weather.uWind.value
     emit(
       new THREE.Vector3(ctx.petalOrigin.x + Math.cos(a) * d, 6 + Math.random() * 3, ctx.petalOrigin.z + Math.sin(a) * d),
-      new THREE.Vector3(0.6 + Math.random() * 0.4, -0.6, (Math.random() - 0.5) * 0.6),
+      new THREE.Vector3(WIND.x * wind + (Math.random() - 0.5) * 0.5, -0.6, WIND.z * wind + (Math.random() - 0.5) * 0.5),
       _c.set('#ffc2d8').multiplyScalar(2.2).clone(),
       5,
       0.09,
@@ -1160,10 +1439,9 @@ function updateFire(t, dt) {
       0.05,
     )
   }
-  // finale: the obelisk beam pulses and showers light
-  if (finaleAt) {
-    const k = Math.min(1, (t - finaleAt) / 2)
-    ctx.obelisk.beam.material.opacity = k * (0.32 + Math.sin(t * 3) * 0.08)
+  // once the quest is complete the obelisk's beam pulses and showers light
+  if (complete && state !== 'cine') {
+    ctx.obelisk.uBeam.value = 0.9 + (reducedMotion ? 0 : Math.sin(t * 3) * 0.1)
     if (Math.random() < dt * 20) {
       const s = SITES[Math.floor(Math.random() * SITES.length)]
       emit(ctx.obelisk.top, new THREE.Vector3((Math.random() - 0.5) * 6, 4 + Math.random() * 6, (Math.random() - 0.5) * 6), _c.set(s.color).multiplyScalar(6).clone(), 2.4, 0.12, 4, 0.3)
@@ -1182,6 +1460,10 @@ function updateLockHint() {
 
 function frame() {
   const now = performance.now()
+  // nothing needs 60+ FPS while a panel or the help card is being read
+  const reading = panelOpen || helpOpen
+  if (reading && now - last < 31) return
+  if (!reading) quality.frame(now - last)
   const dt = Math.min((now - last) / 1000, 0.05)
   last = now
   elapsed += dt
@@ -1194,16 +1476,25 @@ function frame() {
     updateRelics(elapsed, dt)
     if (frameNo % 2 === 0) updateCompass()
     if (frameNo % 15 === 0) updateLockHint()
+    if (!discoveries) loadDiscoveries()
+    if (lit.size > 3 && !passageLoad) loadPassage()
+    if (passage?.portal.holds(P.pos)) enterPortal()
+    if (finaleDue && !panelOpen && !helpOpen && !travelling) finale()
   }
+  discoveries?.update(elapsed, dt, P.pos)
   updateDialog(dt)
   updateFire(elapsed, dt)
+  // however a flame was lit, its carvings end up glowing
+  SITES.forEach((s, i) => lit.has(s.id) && state !== 'cine' && inscriptions.settle(i, dt))
   updateFireLights()
   updateParticles(dt)
-  updateMotes(elapsed, dt)
   updateCamera(dt)
+  nature.update(elapsed, dt, P)
+  passage?.update(dt)
   ctx.sky.position.copy(camera.position)
-  sun.position.copy(P.pos).addScaledVector(SUN_DIR, 110)
-  sun.target.position.copy(P.pos)
+  followShadow(sun, focus, SUN_OFFSET)
+  if (frameNo % 6 === 0) ctx.grass.update(camera.position)
+  nature.beforeRender(renderer)
   composer.render()
 }
 
@@ -1214,27 +1505,65 @@ function onResize() {
   const h = window.innerHeight
   camera.aspect = w / h
   camera.updateProjectionMatrix()
+  const ratio = quality.pixelRatio
+  const s = quality.settings
+  renderer.setPixelRatio(ratio)
   renderer.setSize(w, h)
+  composer.setPixelRatio(ratio)
   composer.setSize(w, h)
-  bloom.setSize(w, h)
-  gtao?.setSize(w, h)
+  // Bloom is measured in its own pixels: size it from the display, not from the current
+  // render resolution, so the glow keeps its width when Auto changes resolution.
+  const k = Math.min(window.devicePixelRatio, 2) * s.bloom
+  bloom.setSize(w * k, h * k)
+  nature?.setQuality(s, w * ratio, h * ratio)
+  // Ambient occlusion is soft by nature: half resolution looks the same at a quarter of the cost.
+  if (s.ao) gtao?.setSize(Math.round(w * ratio * s.ao), Math.round(h * ratio * s.ao))
 }
-window.addEventListener('resize', onResize)
+let shownRatio = window.devicePixelRatio
+window.addEventListener('resize', () => {
+  if (window.devicePixelRatio === shownRatio) return onResize()
+  shownRatio = window.devicePixelRatio
+  quality.refresh()
+})
+guardContext(canvas, {
+  onLost: () => renderer.setAnimationLoop(null),
+  onRestored: () => {
+    buildEnvironment()
+    last = performance.now()
+    renderer.setAnimationLoop(frame)
+  },
+})
+
+/** Reflections and ambient light come from the sky itself. */
+function buildEnvironment() {
+  const pmrem = new THREE.PMREMGenerator(renderer)
+  const envScene = new THREE.Scene()
+  envScene.add(new THREE.Mesh(ctx.sky.geometry, ctx.sky.material))
+  ctx.sky.material.uniforms.uSeen.value = 0
+  scene.environment = pmrem.fromScene(envScene, 0.03, 0.1, 1000).texture
+  ctx.sky.material.uniforms.uSeen.value = 1
+  pmrem.dispose()
+}
 
 function start() {
   if (state !== 'intro') return
   sound.unlock()
   $('#q-intro').classList.add('gone')
-  state = 'cine'
-  if (reducedMotion) return endCinematic()
+  if (reducedMotion) return endIntro()
   sound.play('whoosh')
   startCinematic()
 }
 $('#intro-start').addEventListener('click', start)
 
 async function boot() {
-  const status = $('#intro-status')
-  const bar = $('#intro-bar')
+  const from = arrivedFrom()
+  const loading = new LoadProgress({
+    bar: $('#intro-bar'),
+    status: $('#intro-status'),
+    stages: { fonts: 1, world: 5, shaders: 5, assets: 3 },
+  })
+  const assets = trackAssets(manager, (f) => loading.set('assets', f))
+  loading.set('fonts', 0, 'Unearthing the valley…')
   // carved lettering needs the display font before textures are drawn
   if (document.fonts) {
     await Promise.race([
@@ -1242,41 +1571,58 @@ async function boot() {
       new Promise((r) => setTimeout(r, 2500)),
     ])
   }
-  let assetsDone = false
-  manager.onProgress = (_u, loaded, total) => {
-    bar.style.width = `${Math.round((loaded / total) * 90)}%`
-    status.textContent = `Unearthing the valley ${loaded}/${total}`
-  }
-  const ready = () => {
-    if (assetsDone) return
-    assetsDone = true
-    state = 'intro'
-    bar.style.width = '100%'
-    status.textContent = 'The valley awaits.'
-    document.body.classList.add('ready')
-    const btn = $('#intro-start')
-    btn.disabled = false
-    btn.focus({ preventScroll: true })
-  }
-  manager.onLoad = ready
-  setTimeout(ready, 9000)
+  loading.set('fonts', 1)
 
-  buildWorld(ctx)
-  fxObjects.push(ctx.sky, ctx.water, ctx.obelisk.beam, ...ctx.flames.map((f) => f.volume))
-  // reflections and ambient light come from the sky itself
-  const pmrem = new THREE.PMREMGenerator(renderer)
-  const envScene = new THREE.Scene()
-  envScene.add(new THREE.Mesh(ctx.sky.geometry, ctx.sky.material))
-  scene.environment = pmrem.fromScene(envScene, 0.03, 0.1, 1000).texture
+  await buildWorld(ctx, (f) => loading.set('world', f))
+  // grass blades are too thin to occlude anything, and drawing them again for AO is not cheap;
+  // the AO pass knows neither the holes in leaf cards nor their sway, so they would get dark halos
+  scene.traverse((o) => o.isMesh && o.material.alphaTest && o.material.userData.sway && fxObjects.push(o))
+  nature = new Nature({ ctx, scene, camera, sun, sound, calm: reducedMotion, lowPower })
   scene.environmentIntensity = 0.55
+  inscriptions = new Inscriptions({ ctx, calm: reducedMotion, fog: scene.fog })
+  scene.add(inscriptions.mesh)
+  fxObjects.push(inscriptions.mesh, ctx.sky, ...nature.effects, ctx.obelisk.beam, ...ctx.flames.map((f) => f.volume), ...ctx.grass.chunks)
+  buildEnvironment()
 
-  $('#relic-count').textContent = `0/${ctx.relics.length}`
+  restoreProgress()
+  if (progress.data.done || lit.size === SITES.length) {
+    await loadPassage()
+    ctx.obelisk.beam.visible = true
+    passage?.restore()
+    showWayOut()
+  }
   placeHero(SPAWN.x, SPAWN.z, SPAWN.facing)
-  camera.position.set(-70, 55, 130)
+  camera.position.set(0, 44, 97)
   lookTarget.set(0, 6, 0)
+
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
+  loading.set('shaders', 0, 'Waking the torches…')
+  await compileScene(renderer, scene, camera, composer.sceneTarget, { onProgress: (f) => loading.set('shaders', f) })
+  loading.set('assets', 0, 'Calling the traveler…')
+  await assets.settled(9000)
+  nature.mirror(hero.root)
+  await compileScene(renderer, hero.root, camera, composer.sceneTarget, { world: scene })
+  await gpuIdle(renderer)
+  await uploadTextures(renderer, scene)
+  applyQuality()
+  loading.set('assets', 0.95, 'Lighting the valley…')
+  await warmUp(renderer, composer, scene, camera, 1500)
+  last = performance.now()
   renderer.setAnimationLoop(frame)
 
-  if (import.meta.env.DEV) window.__quest = { P, ctx, cam, lightFlame, travelTo, get state() { return state } }
+  loading.set('assets', 1)
+  state = 'intro'
+  const awaits = lit.size ? `Welcome back. ${lit.size} of ${SITES.length} flames still burn.` : from ? 'The island’s light fades behind you. The valley awaits.' : 'The valley awaits.'
+  $('#intro-status').textContent = assets.failed.length ? `${awaits} Some carvings could not be loaded.` : awaits
+  document.body.classList.add('ready')
+  const btn = $('#intro-start')
+  btn.disabled = false
+  btn.focus({ preventScroll: true })
+
+  if (import.meta.env.DEV) window.__quest = { P, ctx, cam, lightFlame, travelTo, placeHero, renderer, composer, scene, camera, sun, inscriptions, progress, lit, gtao, bloom, shafts, nature, hero, sound, quality, get state() { return state }, get cine() { return cine }, get passage() { return passage }, replay: () => (finaleDue = true), enterPortal, get discoveries() { return discoveries } }
 }
 
-boot()
+boot().catch((err) => {
+  console.error(err)
+  showFallback({ title: 'The valley didn’t finish loading', text: 'Something went wrong while building it. Reloading may help.', retry: true })
+})

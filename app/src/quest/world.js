@@ -6,6 +6,12 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { ZONES, EXPERIENCE, PROJECTS, HACKATHONS, SKILLS } from '../world/data.js'
 import { masonry, stone, groundDetail, bark, leafCard, worldUV } from './textures.js'
 import { flame } from './fire.js'
+import { batchStatic, chunkInstances, findAnimated } from '../shared/batch.js'
+import { timeSlicer } from '../shared/loading.js'
+import { SUN_DIR, cloudMap, weather } from './nature/weather.js'
+import { dressAll } from './nature/surface.js'
+import { buildAqueduct } from './nature/falls.js'
+import { Pond } from './nature/water.js'
 
 export const WORLD_R = 96
 export const SITE_R = 56
@@ -13,7 +19,6 @@ export const PLAZA_R = 15
 export const WATER_Y = -0.55
 export const LAKE = { x: -36, z: 62, r: 13 }
 const WATER_RADIUS = LAKE.r + 6
-export const SUN_DIR = new THREE.Vector3(-1, 0.22, -0.42).normalize()
 
 export function overPond(x, z) {
   return Math.hypot(x - LAKE.x, z - LAKE.z) < WATER_RADIUS
@@ -210,34 +215,48 @@ export function carved(lines, { w = 512, h = 256, bg = '#bfa781', border = true,
 
 /* ================================================================ materials */
 
-function makeMaterials() {
+async function makeMaterials(pause) {
   const tm = (t, extra = {}) => new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughness: t.roughness ?? 0.9, ...extra })
   const blocks = masonry({ seed: 1, tone: '#d4bc96' })
+  await pause()
   const blocksDark = masonry({ seed: 2, tone: '#ad9775', rows: 3 })
+  await pause()
   const blocksRed = masonry({ seed: 3, tone: '#b98d66', rows: 4 })
+  await pause()
   const smoothT = stone({ seed: 4, tone: '#dcc9a5' })
+  await pause()
   const marbleT = stone({ seed: 5, tone: '#ddd0bb', veins: true })
+  await pause()
   const rockT = stone({ seed: 6, tone: '#9c8d7a', strength: 7 })
+  await pause()
   const barkT = bark(41)
   const foliageT = stone({ seed: 8, tone: '#56703a', strength: 10 })
+  await pause()
   const foliageDarkT = stone({ seed: 9, tone: '#34502c', strength: 10 })
+  await pause()
   const blossomT = stone({ seed: 10, tone: '#efb6cb', strength: 10 })
   const leafT = leafCard({ seed: 51 })
+  // how each plant moves in the wind: see dress() in nature/surface.js
+  const sways = (material, ...sway) => {
+    material.userData.sway = sway
+    return material
+  }
+  const masonryOf = (t) => tm(t, { userData: { stone: true } })
   return {
-    stone: tm(blocks),
-    stoneDark: tm(blocksDark),
-    stoneRed: tm(blocksRed),
-    smooth: tm(smoothT),
-    marble: tm(marbleT),
+    stone: masonryOf(blocks),
+    stoneDark: masonryOf(blocksDark),
+    stoneRed: masonryOf(blocksRed),
+    smooth: masonryOf(smoothT),
+    marble: masonryOf(marbleT),
     gold: new THREE.MeshStandardMaterial({ color: '#e0a944', metalness: 1, roughness: 0.3 }),
     bronze: new THREE.MeshStandardMaterial({ color: '#8a5d34', metalness: 0.9, roughness: 0.5, normalMap: rockT.normalMap, normalScale: new THREE.Vector2(0.3, 0.3) }),
     silver: new THREE.MeshStandardMaterial({ color: '#d4d9df', metalness: 1, roughness: 0.25 }),
     wood: tm(barkT, { color: '#9a7a60' }),
     bark: tm(barkT),
     leaf: tm(foliageT),
-    leafDark: tm(foliageDarkT),
+    leafDark: sways(tm(foliageDarkT), 0.045, 0.007, 1, 0),
     blossom: tm(blossomT),
-    leafCard: new THREE.MeshStandardMaterial({ map: leafT, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 }),
+    leafCard: sways(new THREE.MeshStandardMaterial({ map: leafT, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 }), 0.2, 0.05, 0, 0),
     rock: tm(rockT),
     ember: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff6a1a').multiplyScalar(1.2) }),
     dark: new THREE.MeshBasicMaterial({ color: '#120c08' }),
@@ -246,7 +265,7 @@ function makeMaterials() {
 
 // emissive colours are scaled so they read as light sources at the scene's exposure
 const GLOW = 2.6
-const glowColor = (hex, k) => new THREE.Color(hex).multiplyScalar(k * GLOW)
+export const glowColor = (hex, k) => new THREE.Color(hex).multiplyScalar(k * GLOW)
 
 /* ================================================================ sky */
 
@@ -262,6 +281,30 @@ function buildSky(ctx) {
   u.cloudCoverage.value = 0.32
   u.cloudDensity.value = 0.45
   u.cloudElevation.value = 0.55
+  // The model's brightness near the sun is far beyond what a screen can show: it lights the valley
+  // well, but bloom turns it into a white-out. `uSeen` = 1 rolls it off into gold for the visitor,
+  // 0 gives the true values for the reflections and ambient light.
+  u.uSeen = { value: 1 }
+  u.uMood = weather.uMood
+  sky.material.fragmentShader = sky.material.fragmentShader
+    .replace('void main() {', 'uniform float uSeen, uMood;\nvoid main() {')
+    .replace('gl_FragColor = vec4( texColor, 1.0 );', `
+      float peak = max( texColor.r, max( texColor.g, texColor.b ) );
+      float nearSun = max( cosTheta, 0.0 );
+      vec3 seen = texColor / ( 1.0 + peak / 3.1 ) * mix( vec3( 1.0 ), vec3( 1.28, 0.95, 0.60 ), pow( nearSun, 5.0 ) );
+      seen += vec3( 1.5, 0.72, 0.24 ) * pow( nearSun, 80.0 ) + vec3( 17.0, 9.5, 4.2 ) * smoothstep( 0.9994, 0.9998, cosTheta );
+      if ( uMood > 0.0 ) {
+        // the dusk at the end of the quest: rose at the horizon, violet above, and the first stars
+        float up = max( direction.y, 0.0 );
+        vec3 dusk = mix( vec3( 1.7, 0.62, 1.15 ), vec3( 0.20, 0.15, 0.68 ), smoothstep( 0.0, 0.40, up ) );
+        dusk += vec3( 2.2, 0.75, 0.55 ) * pow( nearSun, 9.0 ) * exp( - up * 5.0 );
+        dusk *= 0.45 + 0.40 * dot( seen, vec3( 0.30, 0.55, 0.15 ) );
+        vec3 cell = direction * 130.0;
+        float star = fract( sin( dot( floor( cell ), vec3( 127.1, 311.7, 74.7 ) ) ) * 43758.5453 );
+        dusk += step( 0.99, star ) * smoothstep( 0.30, 0.0, length( fract( cell ) - 0.5 ) ) * smoothstep( 0.12, 0.45, up ) * 4.0;
+        seen = mix( seen, dusk, uMood );
+      }
+      gl_FragColor = vec4( mix( texColor, seen, uSeen ), 1.0 );`)
   sky.renderOrder = -1
   ctx.scene.add(sky)
   ctx.updaters.push((t) => (u.time.value = t))
@@ -349,79 +392,30 @@ function buildTerrain(ctx) {
   const mesh = new THREE.Mesh(geo, mat)
   mesh.receiveShadow = true
   ctx.scene.add(mesh)
+  ctx.terrain = mesh
 }
 
 function buildWater(ctx) {
-  const size = 2 * WATER_RADIUS
-  const geo = new THREE.PlaneGeometry(size, size, 64, 64).rotateX(-Math.PI / 2)
-  const pos = geo.attributes.position
-  const depths = new Float32Array(pos.count)
-  for (let i = 0; i < pos.count; i++) {
-    const x = LAKE.x + pos.getX(i)
-    const z = LAKE.z + pos.getZ(i)
-    depths[i] = overPond(x, z) ? WATER_Y - ctx.terrainHeight(x, z) : -1
-  }
-  geo.setAttribute('pondDepth', new THREE.BufferAttribute(depths, 1))
-
-  const time = { value: 0 }
-  const mat = new THREE.ShaderMaterial({
-    uniforms: {
-      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      time,
-      sunDir: { value: SUN_DIR },
-      shallow: { value: new THREE.Color('#62d6c8') },
-      deep: { value: new THREE.Color('#239dba') },
-      skyTint: { value: new THREE.Color('#b4def3') },
+  ctx.falls = buildAqueduct({
+    kitAt(x, z, rot) {
+      const group = makeGroup(ctx, x, z, rot)
+      return { group, k: kit(ctx, group, x, z, rot) }
     },
-    transparent: true,
-    depthWrite: false,
-    fog: true,
-    vertexShader: `
-      #include <fog_pars_vertex>
-      attribute float pondDepth;
-      varying float vDepth;
-      varying vec3 vWorld;
-      void main() {
-        vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-        vDepth = pondDepth;
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: `
-      #include <fog_pars_fragment>
-      uniform float time;
-      uniform vec3 sunDir, shallow, deep, skyTint;
-      varying float vDepth;
-      varying vec3 vWorld;
-      void main() {
-        if (vDepth <= 0.0) discard;
-        vec2 p = vWorld.xz;
-        float waveA = sin(dot(p, vec2(2.1, 1.25)) + time * 1.5);
-        float waveB = sin(dot(p, vec2(-1.8, 2.7)) - time * 1.2);
-        vec3 n = normalize(vec3(waveA * 0.055 + waveB * 0.035, 1.0, waveB * 0.06 - waveA * 0.025));
-        vec3 view = normalize(cameraPosition - vWorld);
-        float fresnel = pow(1.0 - clamp(dot(view, n), 0.0, 1.0), 4.0);
-        float glint = pow(max(dot(reflect(-sunDir, n), view), 0.0), 96.0);
-        float depthTint = smoothstep(0.0, 1.8, vDepth);
-        vec3 color = mix(shallow, deep, depthTint);
-        color = mix(color, skyTint, 0.12 + fresnel * 0.55);
-        color += vec3(0.20, 0.36, 0.37) * pow(0.5 + 0.5 * waveA * waveB, 6.0) * (1.0 - depthTint * 0.7);
-        color += vec3(1.0, 0.85, 0.6) * glint * 0.55;
-        float alpha = smoothstep(0.0, 0.18, vDepth) * (0.24 + depthTint * 0.40 + fresnel * 0.25);
-        gl_FragColor = vec4(color, alpha);
-        #include <fog_fragment>
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
+    mat: ctx.mat,
+    lake: LAKE,
+    waterY: WATER_Y,
+    ground: ctx.terrainHeight,
+    bearing: THREE.MathUtils.degToRad(126),
   })
-  const water = new THREE.Mesh(geo, mat)
-  water.position.set(LAKE.x, WATER_Y, LAKE.z)
-  ctx.scene.add(water)
-  ctx.water = water
-  ctx.updaters.push((t) => (time.value = t))
+  ctx.pond = new Pond({
+    x: LAKE.x,
+    z: LAKE.z,
+    radius: WATER_RADIUS,
+    y: WATER_Y,
+    depthAt: (x, z) => (overPond(x, z) ? WATER_Y - ctx.terrainHeight(x, z) : -1),
+    falls: ctx.falls.splash,
+  })
+  ctx.scene.add(ctx.pond.mesh)
 }
 
 /* ================================================================ collision */
@@ -472,7 +466,7 @@ export function makeCollider(solids, terrainHeight = heightAt) {
   const CELL = 8
   const grid = new Map()
   const key = (i, j) => i * 4096 + j
-  for (const s of solids) {
+  function add(s) {
     const ext = (s.c ? s.r : Math.hypot(s.hx, s.hz)) + 0.8
     for (let i = Math.floor((s.x - ext) / CELL); i <= Math.floor((s.x + ext) / CELL); i++)
       for (let j = Math.floor((s.z - ext) / CELL); j <= Math.floor((s.z + ext) / CELL); j++) {
@@ -481,6 +475,7 @@ export function makeCollider(solids, terrainHeight = heightAt) {
         grid.get(k).push(s)
       }
   }
+  solids.forEach(add)
   const near = (x, z) => grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []
 
   function inside(s, x, z, pad) {
@@ -660,7 +655,7 @@ export function makeCollider(solids, terrainHeight = heightAt) {
     return false
   }
 
-  return { ground, resolve, ceiling, ledge, blocked }
+  return { ground, resolve, ceiling, ledge, blocked, add }
 }
 
 function addMeshSolid(ctx, geometry, matrix) {
@@ -791,6 +786,25 @@ function tablet(ctx, k, lx, lz, ry, lines, { w = 3.2, h = 1.8, y0 = 0, color } =
   return slab
 }
 
+/**
+ * A stone table for a temple's optional discovery. The pieces on it belong to quest/discoveries;
+ * this is only the masonry, so it can be folded into the rest of the scenery.
+ */
+function altar(ctx, k, s, lx, lz, ry, { round = 0, w = 0, d = 0, h = 1, wall = 0 }) {
+  const { mat } = ctx
+  if (round) {
+    k.cyl(lx, 0, lz, round * 0.92, round, 0.28, mat.stoneDark, { seg: 24 })
+    k.cyl(lx, 0.28, lz, round * 0.72, round * 0.78, h - 0.44, mat.stone, { seg: 24 })
+    k.cyl(lx, h - 0.16, lz, round, round * 0.96, 0.16, mat.smooth, { seg: 32 })
+  } else {
+    k.box(lx, 0, lz, w + 0.3, 0.26, d + 0.3, mat.stoneDark, { ry })
+    k.box(lx, 0.26, lz, w - 0.3, h - 0.4, d - 0.3, mat.stone, { ry })
+    k.box(lx, h - 0.14, lz, w, 0.14, d, mat.smooth, { ry })
+  }
+  if (wall) k.box(lx - Math.sin(ry) * (d / 2 - 0.2), h, lz - Math.cos(ry) * (d / 2 - 0.2), w - 0.2, wall, 0.3, mat.stoneDark, { ry })
+  ctx.altars[s.id] = { ...k.W(lx, lz), y: h, rot: s.rot + ry }
+}
+
 /* ================================================================ plaza */
 
 function buildPlaza(ctx) {
@@ -828,7 +842,7 @@ function buildPlaza(ctx) {
   }
   const floorTex = tex(c)
   floorTex.wrapS = floorTex.wrapT = THREE.ClampToEdgeWrapping
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 })
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9, userData: { stone: true } })
   const floor = k.cyl(0, -0.3, 0, PLAZA_R, PLAZA_R + 0.4, 0.5, [ctx.mat.stoneDark, floorMat, ctx.mat.stoneDark], { seg: 48, cast: false, uv: false })
   floor.receiveShadow = true
 
@@ -861,7 +875,33 @@ function buildPlaza(ctx) {
   // beam that fires when every flame is lit
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.6, 1.4, 300, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: glowColor('#ffcf7a', 2), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+    new THREE.ShaderMaterial({
+      uniforms: { uBeam: (ctx.obelisk.uBeam = { value: 0 }), uTime: weather.uTime },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec3 vSeen, vOut;
+        varying float vUp;
+        void main() {
+          vec4 seen = modelViewMatrix * vec4( position, 1.0 );
+          vSeen = seen.xyz;
+          vOut = normalMatrix * normal;
+          vUp = position.y + 150.0;
+          gl_Position = projectionMatrix * seen;
+        }`,
+      fragmentShader: `
+        uniform float uBeam, uTime;
+        varying vec3 vSeen, vOut;
+        varying float vUp;
+        void main() {
+          // brightest through its middle, nothing at its edge: light, not a pillar
+          float through = pow( abs( dot( normalize( vSeen ), normalize( vOut ) ) ), 2.4 );
+          float foot = smoothstep( 1.0, 14.0, vUp ); // it leaves from the golden cap
+          float run = 0.86 + 0.14 * sin( vUp * 0.55 - uTime * 7.0 );
+          gl_FragColor = vec4( vec3( 1.0, 0.66, 0.28 ) * through * ( 0.10 + 0.90 * foot ) * run * uBeam * 3.4 * exp( - vUp * 0.006 ), 1.0 );
+        }`,
+    }),
   )
   beam.position.set(0, 150, 0)
   beam.visible = false
@@ -1002,7 +1042,12 @@ function buildAbout(ctx, s) {
   }
   // pedestal + floating crystal
   k.cyl(0, 1.2, 0, 1.2, 1.5, 1.1, ctx.mat.stoneDark, { seg: 8 })
-  const crystalMat = new THREE.MeshPhysicalMaterial({ color: '#ffe9c4', emissive: '#ffb347', emissiveIntensity: 0.55, metalness: 0, roughness: 0.05, transmission: 0.4, thickness: 0.8, flatShading: true })
+  const crystalMat = new THREE.MeshPhysicalMaterial({
+    // No `transmission`: it makes Three.js draw the whole valley a second time whenever the
+    // crystal is on screen. Clearcoat and iridescence keep the cut-glass look for free.
+    color: '#ffe2b0', emissive: '#ffb347', emissiveIntensity: 0.6, metalness: 0, roughness: 0.06,
+    clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.7, iridescenceIOR: 1.6, envMapIntensity: 2, flatShading: true,
+  })
   const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), crystalMat)
   crystal.scale.set(1, 1.6, 1)
   crystal.position.set(0, 4, 0)
@@ -1035,6 +1080,7 @@ function buildAbout(ctx, s) {
     { text: 'About the Seeker', size: 30, weight: 500 },
   ])
   templeFlame(ctx, k, s, 4.6, 11.5)
+  altar(ctx, k, s, -5.4, 12.4, 0.3, { round: 1.75 })
   interact(ctx, k, 0, 0, 3.8, 'about', 'Touch the Origin Crystal')
   interact(ctx, k, 0, 12.5, 3, 'about', 'Read the Shrine tablet')
   ctx.landmarks.about = k.W(0, 0)
@@ -1083,6 +1129,7 @@ function buildExperience(ctx, s) {
     interact(ctx, k, lx - side * 2.1, lz, 1.9, 'experience', `Read the stele: ${x.company}`, { focus: i })
   })
   templeFlame(ctx, k, s, -7.5, 13.5)
+  altar(ctx, k, s, 7.4, 15.4, -0.25, { w: 5, d: 1.9, h: 0.9 })
   interact(ctx, k, 0, 13.5, 2.6, 'experience', 'Enter the Hall of Chronicles')
   ctx.landmarks.experience = k.W(0, 0)
 }
@@ -1164,6 +1211,7 @@ function buildProjects(ctx, s) {
     { text: 'Works of his hands', size: 30, weight: 500 },
   ])
   templeFlame(ctx, k, s, -5.5, 15)
+  altar(ctx, k, s, 6.6, 15.6, -0.25, { w: 4.8, d: 1.2, h: 0.6, wall: 2.7 })
   interact(ctx, k, 0, 15.5, 2.8, 'projects', 'Read the Gallery tablet')
   ctx.landmarks.projects = k.W(0, 0)
 }
@@ -1213,6 +1261,7 @@ function buildHackathons(ctx, s) {
   // summit altar with offerings, one per hackathon
   k.box(0, top, -1.2, 3.2, 1, 1.8, ctx.mat.marble)
   const behind = k.W(0, -3)
+  ctx.trophies = []
   ctx.relicSpots.push({ x: behind.x, z: behind.z, y: top + 1.1 })
   const chalice = new THREE.LatheGeometry(
     [
@@ -1232,13 +1281,14 @@ function buildHackathons(ctx, s) {
   )
   HACKATHONS.forEach((h, i) => {
     const a = (i / HACKATHONS.length) * Math.PI * 2 + 0.3
-    const lx = Math.sin(a) * 2.9
-    const lz = Math.cos(a) * 2.9
-    if (Math.abs(lx) < 1.9 && lz > 1.5) return
+    let lx = Math.sin(a) * 2.9
+    let lz = Math.cos(a) * 2.9
+    if (Math.abs(lx) < 1.9 && lz > 1.5) [lx, lz] = [2, 2.2] // beside the stair, not in its way
     k.cyl(lx, top, lz, 0.32, 0.38, 0.6, ctx.mat.stoneDark, { seg: 8 })
     const c = k.mesh(new THREE.Mesh(chalice, h.tier === 'gold' ? ctx.mat.gold : ctx.mat.silver))
     c.position.set(lx, top + 0.6, lz)
     c.scale.setScalar(h.tier === 'gold' ? 1.05 : 0.85)
+    ctx.trophies[i] = { ...k.W(lx, lz), y: top }
   })
   templeFlame(ctx, k, s, 0, -1.2, { y0: top + 1, scale: 1.1 })
   // corner torches on each tier
@@ -1263,11 +1313,11 @@ function buildHackathons(ctx, s) {
 // V. Garden of Runes (Skills): a blossom tree circled by rune stones
 function buildSkills(ctx, s) {
   const { k } = siteKit(ctx, s)
-  // great tree
+  // great tree, on a low stone ring
+  k.cyl(0, 0, 0, 3.3, 3.45, 0.16, ctx.mat.stoneDark, { seg: 32 })
   const trunk = k.cyl(0, 0, 0, 0.7, 1.3, 5.5, ctx.mat.bark, { seg: 9, solidR: 1.4 })
   trunk.rotation.z = 0.05
   const r = rng(5)
-  const blossoms = []
   for (let i = 0; i < 14; i++) {
     const a = r() * Math.PI * 2
     const d = 1 + r() * 3.6
@@ -1275,7 +1325,6 @@ function buildSkills(ctx, s) {
     b.scale.setScalar(1.6 + r() * 1.2)
     b.position.set(Math.cos(a) * d, 5.6 + r() * 2.6, Math.sin(a) * d)
     b.rotation.set(r() * 3, r() * 3, 0)
-    blossoms.push(b)
   }
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.4
@@ -1284,6 +1333,7 @@ function buildSkills(ctx, s) {
     br.rotation.set(Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8)
   }
   ctx.petalOrigin = k.W(0, 0)
+  ctx.trees.push(ctx.petalOrigin)
   // category menhirs + item rune stones
   const n = SKILLS.length
   SKILLS.forEach((cat, ci) => {
@@ -1293,6 +1343,8 @@ function buildSkills(ctx, s) {
     const face = a + Math.PI
     const men = k.box(mx, 0, mz, 2.4, 5.6, 1.1, ctx.mat.smooth, { ry: face })
     men.rotation.z = (r() - 0.5) * 0.06
+    men.updateWorldMatrix(true, false)
+    ctx.menhirs.push(men.matrixWorld.clone())
     const plate = new THREE.Mesh(
       new THREE.PlaneGeometry(2.2, 2.2),
       new THREE.MeshStandardMaterial({ map: carved(cat.title.split(/,? & | & |, /).map((t, ti) => ({ text: t.toUpperCase(), size: ti ? 40 : 52 })), { w: 400, h: 400, bg: '#9c8a70' }), roughness: 0.9 }),
@@ -1318,6 +1370,7 @@ function buildSkills(ctx, s) {
       const x = Math.sin(ia) * rr
       const z = Math.cos(ia) * rr
       const st = k.box(x, 0, z, 1.25, 0.72, 0.36, ctx.mat.smooth, { ry: ia + Math.PI })
+      if (ii % 2) ctx.flowers.push({ ...k.W(x, z), y: 0.74 }) // butterflies like the warm stones too
       const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.58), new THREE.MeshStandardMaterial({ map: carved([{ text: name, size: 44, color: '#2b1d10' }], { w: 256, h: 128, bg: '#cdb791' }), roughness: 0.9 }))
       lab.position.set(0, 0.02, 0.185)
       st.add(lab)
@@ -1328,12 +1381,12 @@ function buildSkills(ctx, s) {
     const ip = { x: Math.sin(a) * 8.4, z: Math.cos(a) * 8.4 }
     interact(ctx, k, ip.x, ip.z, 1.7, 'skills', `Read the rune of ${cat.title}`)
   })
-  ctx.updaters.push((t) => blossoms.forEach((b, i) => (b.rotation.y = Math.sin(t * 0.5 + i) * 0.08)))
   tablet(ctx, k, 0, 13.8, 0, [
     { text: 'GARDEN OF RUNES', size: 48 },
     { text: 'Tools he has mastered', size: 30, weight: 500 },
   ])
   templeFlame(ctx, k, s, 4.2, 12.8)
+  altar(ctx, k, s, -4.8, 13.4, 0.3, { round: 1.9 })
   interact(ctx, k, 0, 2.6, 2.4, 'skills', 'Rest beneath the Tree of Knowledge')
   interact(ctx, k, 0, 13.8, 2.8, 'skills', 'Read the Garden tablet')
   ctx.landmarks.skills = k.W(0, 0)
@@ -1375,6 +1428,7 @@ function buildContact(ctx, s) {
     k.box(Math.sin(a) * 4.25, H + 0.6, Math.cos(a) * 4.25, 0.7, 0.8, 0.5, ctx.mat.stone, { ry: a })
   }
   templeFlame(ctx, k, s, 0, 0, { y0: H + 0.6, scale: 1.6 })
+  altar(ctx, k, s, 5, 10.6, -0.25, { w: 4.4, d: 2.7, h: 0.9 })
   // stone messenger altar at the foot
   tablet(ctx, k, -3.5, 9.5, 0.25, [
     { text: 'SIGNAL TOWER', size: 50 },
@@ -1541,6 +1595,7 @@ function buildVegetation(ctx, r) {
 
   // date palms around the lake
   const palmCard = new THREE.MeshStandardMaterial({ map: leafCard({ seed: 61, palm: true, hue: 0.22, sat: 0.4, light: 0.32 }), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8 })
+  palmCard.userData.sway = [0.035, 0.012, 1, 0]
   const fronds = []
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * Math.PI * 2 + r() * 0.3
@@ -1624,18 +1679,7 @@ function buildVegetation(ctx, r) {
     for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0)
   }
   const grassMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })
-  grassMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = ctx.timeUniform
-    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
-       vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
-       float gust = sin(uTime * 0.6 + ip.x * 0.05) * 0.5 + 0.5;
-       float sway = (sin(uTime * 1.9 + ip.x * 0.35 + ip.z * 0.22) * 0.6 + sin(uTime * 3.3 + ip.x * 0.9) * 0.2) * (0.4 + gust);
-       transformed.x += sway * position.y * position.y * 0.3;
-       transformed.z += sway * position.y * position.y * 0.15;`,
-    )
-  }
+  grassMat.userData.sway = [0.95, 0.14, 1, 1.5]
   const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, blades.length)
   blades.forEach((b, i) => {
     const h = 0.18 + r() * r() * 0.42
@@ -1647,6 +1691,8 @@ function buildVegetation(ctx, r) {
   })
   grassMesh.receiveShadow = true
   ctx.scene.add(grassMesh)
+  // blades are sub-pixel in the distance: draw fewer of them the farther away a patch is
+  ctx.grass = chunkInstances(grassMesh, 16, (d) => THREE.MathUtils.clamp(1.2 - d / 95, 0.35, 1))
 
   // wildflowers
   const flowers = blades.filter(() => r() < 0.025)
@@ -1656,8 +1702,10 @@ function buildVegetation(ctx, r) {
     m4.compose(V(b.x + 0.1, b.y + 0.3 + r() * 0.2, b.z), q.identity(), V(1, 0.6, 1))
     fl.setMatrixAt(i, m4)
     fl.setColorAt(i, gc.set(palette[i % palette.length]))
+    ctx.flowers.push({ x: b.x + 0.1, y: b.y + 0.4, z: b.z })
   })
   ctx.scene.add(fl)
+  ctx.trees.push(...cyp, ...olives)
 }
 
 // distant domed citadels rising out of the haze beyond the mountains
@@ -1833,41 +1881,14 @@ function buildRuins(ctx, r) {
   }
 }
 
-function buildBirds(ctx, r) {
-  const wing = new THREE.BufferGeometry()
-  wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.25, 0, 0, -0.25, 1.1, 0.1, 0], 3))
-  wing.computeVertexNormals()
-  const mat = new THREE.MeshBasicMaterial({ color: '#2a1d18', side: THREE.DoubleSide })
-  const flocks = []
-  for (let f = 0; f < 3; f++) {
-    const flock = { r: 40 + r() * 50, h: 34 + r() * 18, speed: 0.06 + r() * 0.05, a: r() * 6, birds: [] }
-    for (let i = 0; i < 6; i++) {
-      const b = new THREE.Group()
-      const L = new THREE.Mesh(wing, mat)
-      const R = new THREE.Mesh(wing, mat)
-      R.scale.x = -1
-      b.add(L, R)
-      b.userData = { L, R, off: new THREE.Vector3((r() - 0.5) * 8, (r() - 0.5) * 3, (r() - 0.5) * 8), ph: r() * 6 }
-      ctx.scene.add(b)
-      flock.birds.push(b)
-    }
-    flocks.push(flock)
-  }
-  ctx.updaters.push((t) => {
-    for (const fl of flocks) {
-      const a = fl.a + t * fl.speed
-      const cx = Math.cos(a) * fl.r
-      const cz = Math.sin(a) * fl.r
-      for (const b of fl.birds) {
-        const u = b.userData
-        b.position.set(cx + u.off.x, fl.h + u.off.y + Math.sin(t + u.ph) * 0.8, cz + u.off.z)
-        b.rotation.y = -a
-        const flap = Math.sin(t * 9 + u.ph) * 0.6
-        u.L.rotation.z = flap
-        u.R.rotation.z = -flap
-      }
-    }
-  })
+/** What a foot lands on. */
+function surfaceAt(ctx, x, z, y) {
+  const h = ctx.terrainHeight(x, z)
+  if (y > h + 0.07 || roadness(x, z) > 0.5) return 'stone'
+  if (Math.hypot(x, z) < PLAZA_R + 5) return 'sand'
+  for (const s of SITES) if (Math.hypot(x - s.x, z - s.z) < SITE_FLAT[s.id] + 2) return 'sand'
+  if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 8 && h < 0.5) return 'sand'
+  return Math.hypot(ctx.terrainHeight(x + 1, z) - h, ctx.terrainHeight(x, z + 1) - h) > 0.8 ? 'stone' : 'grass'
 }
 
 /* ================================================================ relics */
@@ -1902,33 +1923,79 @@ function buildRelics(ctx) {
 
 /* ================================================================ entry */
 
-export function buildWorld(ctx) {
+/** `report(fraction)` is called between stages; the work yields so the page never freezes. */
+export async function buildWorld(ctx, report = () => {}) {
+  const pause = timeSlicer()
+  let stage = 0
+  const next = () => {
+    report(++stage / 17)
+    return pause()
+  }
   const r = rng(1312)
-  ctx.mat = makeMaterials()
+  ctx.mat = await makeMaterials(pause)
+  await next()
   ctx.solids = []
   ctx.interacts = []
   ctx.updaters = ctx.updaters ?? []
   ctx.flames = []
   ctx.templeFlames = {}
   ctx.landmarks = {}
+  ctx.altars = {}
+  ctx.menhirs = []
   ctx.relicSpots = []
-  ctx.timeUniform = { value: 0 }
-  ctx.updaters.push((t) => (ctx.timeUniform.value = t))
+  ctx.flowers = []
+  ctx.trees = []
+  weather.uCloudMap.value = cloudMap()
 
   ctx.sky = buildSky(ctx)
   ctx.blossomCluster = cardCluster(rng(9), 20, 0.85, 0.9)
   ctx.blossomMat = new THREE.MeshStandardMaterial({ map: leafCard({ seed: 77, hue: 0.94, sat: 0.55, light: 0.78 }), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 })
+  ctx.blossomMat.userData.sway = [0.24, 0.05, 0, 0]
+  await next()
   buildTerrain(ctx)
+  await next()
   buildWater(ctx)
   buildPlaza(ctx)
+  await next()
   buildRoads(ctx, r)
+  await next()
   const builders = { about: buildAbout, experience: buildExperience, projects: buildProjects, hackathons: buildHackathons, skills: buildSkills, contact: buildContact }
-  for (const s of SITES) builders[s.id](ctx, s)
+  for (const s of SITES) {
+    builders[s.id](ctx, s)
+    await next()
+  }
   buildRuins(ctx, r)
+  await next()
   buildVegetation(ctx, r)
-  buildBirds(ctx, r)
+  await next()
   buildPalaces(ctx)
   buildRelics(ctx)
   ctx.collider = makeCollider(ctx.solids, ctx.terrainHeight)
   ctx.sites = SITES
+  ctx.surfaceAt = (x, z, y) => surfaceAt(ctx, x, z, y)
+  // flat, warm stone where doves like to sit
+  const court = (id, side) => {
+    const s = SITES.find((o) => o.id === id)
+    return { x: s.x - s.dir.x * 19 - s.dir.z * side, y: 0.02, z: s.z - s.dir.z * 19 + s.dir.x * side, r: 1.7 }
+  }
+  ctx.roosts = [{ x: 9.6, y: 0.21, z: 0.4, r: 2.3 }, { x: -9.6, y: 0.21, z: -0.4, r: 2.3 }, court('experience', 5.2), court('skills', -5.2), court('about', 5.2)]
+  await next()
+  await optimise(ctx, next)
+}
+
+/** Fold the finished valley into as few draws as possible. Looks identical; costs far less. */
+async function optimise(ctx, next) {
+  const { scene } = ctx
+  ctx.sky.userData.dynamic = true
+  for (const relic of ctx.relics) relic.g.userData.dynamic = true
+  ctx.obelisk.runeMat.userData.live = true
+  const skip = findAnimated(scene, ctx.updaters)
+  batchStatic(scene, { skip, cell: 45 })
+  await next()
+  // map-wide instance sets (trees, shrubs, stones) become patches the camera and sun can cull
+  const wide = []
+  scene.traverse((o) => o.isInstancedMesh && o.frustumCulled && !ctx.grass.chunks.includes(o) && wide.push(o))
+  for (const mesh of wide) if (mesh.count > 24) chunkInstances(mesh, 45)
+  dressAll(scene)
+  await next()
 }

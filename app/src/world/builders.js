@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { ZONES, EXPERIENCE, PROJECTS, HACKATHONS, SKILLS, PROFILE } from './data.js'
+import { rng } from '../shared/rng.js'
 
 export const ISLAND_R = 64
 export const ZONE_R = 34
@@ -9,16 +10,6 @@ const FONT = '"Bricolage Grotesque", Inter, system-ui, sans-serif'
 const MONO = '"JetBrains Mono", ui-monospace, monospace'
 
 /* ------------------------------------------------------------------ utils */
-
-export function rng(seed) {
-  return () => {
-    seed |= 0
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 /** A colour pushed above 1.0 so the bloom pass picks it up. */
 export const glow = (hex, k = 3) => new THREE.Color(hex).multiplyScalar(k)
@@ -408,6 +399,21 @@ function addCollider(ctx, group, local, r) {
   ctx.colliders.push({ x: v.x, z: v.z, r })
 }
 
+/** Bounds of a landmark's solid parts in its own frame: no labels, beams, glows or particles. */
+function solidBounds(group) {
+  const out = new THREE.Box3()
+  const part = new THREE.Box3()
+  group.updateMatrixWorld(true)
+  const toLocal = group.matrixWorld.clone().invert()
+  const m = new THREE.Matrix4()
+  group.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.material.transparent) return
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
+    out.union(part.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(toLocal, o.matrixWorld)))
+  })
+  return out
+}
+
 function clickable(mesh, zone, focus) {
   mesh.userData.zone = zone
   mesh.userData.focus = focus
@@ -482,7 +488,7 @@ function buildZone(ctx, Z) {
   const builders = { about, experience, projects, hackathons, skills, contact }
   builders[Z.id](ctx, lm, Z)
 
-  ctx.zones.push({ ...Z, pad, dir, landmark: lmPos, facing })
+  ctx.zones.push({ ...Z, pad, dir, landmark: lmPos, facing, bounds: solidBounds(lm), frame: { matrixWorld: lm.matrixWorld.clone() } })
 }
 
 /* ---- About: Origin Core */
@@ -681,6 +687,7 @@ function projects(ctx, g, Z) {
       fit(Math.min(maxW, maxH * ar), Math.min(maxH, maxW / ar))
     })
     screen.add(clickable(img, 'projects', i), clickable(back, 'projects', i))
+    ctx.percepts.push({ key: `project-${p.name}`, name: p.name, type: 'project', object: back, box: new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.05), new THREE.Vector3(0.5, 0.5, 0.05)) })
 
     const name = makeSprite({ title: p.name, sub: p.tag.toUpperCase(), color: '#ede9fe', subColor: '#a78bfa', size: 52 }, 1.1)
     name.position.y = -2.1
@@ -1021,17 +1028,24 @@ export function buildShards(ctx, count = 12) {
 
 /* ------------------------------------------------------------------ main */
 
-export function buildWorld(ctx) {
+/** `next()` is awaited between stages so building never freezes the page. */
+export async function buildWorld(ctx, next = async () => {}) {
   ctx.zones = []
   ctx.colliders = []
   ctx.reserved = reservedAreas()
   ctx.clickables = []
+  ctx.percepts = [] // things Vision Mode can detect; see vision/index.js
   ctx.updaters = []
   ctx.sky = buildSky(ctx)
   buildOcean(ctx)
+  await next()
   buildIsland(ctx)
   buildPlaza(ctx)
-  ZONES.forEach((Z) => buildZone(ctx, Z))
+  await next()
+  for (const Z of ZONES) {
+    buildZone(ctx, Z)
+    await next()
+  }
   buildPaths(ctx)
   buildFireflies(ctx)
   ctx.scene.traverse((o) => {

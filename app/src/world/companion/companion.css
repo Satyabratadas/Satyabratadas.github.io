@@ -1,0 +1,68 @@
+/* What the companion says: one small card in a corner the game leaves free. */
+#companion {
+  position: absolute;
+  right: 18px;
+  bottom: 210px;
+  z-index: 11;
+  width: 286px;
+  display: flex;
+  gap: 11px;
+  padding: 12px 34px 12px 13px;
+  border-radius: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 0.25s, transform 0.25s, visibility 0s 0.25s;
+}
+#companion.show { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s, transform 0.25s; }
+body.panel-open #companion { opacity: 0; visibility: hidden; }
+#companion b { display: block; margin-bottom: 2px; font: 700 0.82rem var(--display); color: #67e8f9; }
+#companion p { margin: 0; font-size: 0.86rem; line-height: 1.45; color: #f1f5f9; text-wrap: pretty; }
+.c-eye { flex: none; width: 30px; height: 30px; margin-top: 2px; border-radius: 50%; border: 2px solid #dbe4f3; background: radial-gradient(circle, #67e8f9 0 3px, transparent 3.6px 6.4px, #22d3ee 7px 9px, transparent 9.6px), #060a18; }
+.c-act { cursor: pointer; min-height: 34px; margin-top: 9px; padding: 0 14px; border-radius: 9px; border: 1px solid rgba(34, 211, 238, 0.55); background: rgba(34, 211, 238, 0.16); color: #f1f5f9; font-size: 0.8rem; font-weight: 700; }
+.c-act:hover { background: rgba(34, 211, 238, 0.32); }
+.c-act[hidden] { display: none; }
+.c-close { position: absolute; top: 3px; right: 3px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 0; padding: 0; background: none; color: #cbd5e1; cursor: pointer; }
+.c-close:hover { background: rgba(148, 163, 184, 0.16); color: #fff; }
+
+/* tablets: left of the Open and Jump buttons */
+@media (min-width: 861px) { .is-touch #companion { right: 100px; } }
+
+@media (max-width: 860px) {
+  /* under the live stats, left of the map */
+  #companion { top: 146px; bottom: auto; left: 10px; right: auto; width: min(300px, calc(100vw - 114px)); padding: 9px 30px 9px 10px; gap: 9px; }
+  #companion p { font-size: 0.8rem; line-height: 1.4; }
+  .c-eye { width: 26px; height: 26px; background: radial-gradient(circle, #67e8f9 0 2.5px, transparent 3px 5.4px, #22d3ee 6px 7.6px, transparent 8.2px), #060a18; }
+  .c-act { min-height: 38px; }
+  .c-close { width: 34px; height: 34px; }
+  /* Vision Mode's panel makes room, but its title and "Simulated" tag stay */
+  #hud:has(#companion.show) #vision-hud :is(.v-target, .v-note) { display: none; }
+}
+/* the narrowest phones */
+@media (max-width: 350px) {
+  .c-eye, #companion b { display: none; }
+  #companion { width: calc(100vw - 108px); }
+  #companion p { font-size: 0.76rem; }
+}
+/* a phone held sideways: between the stats and the map, clear of the joystick and the prompt */
+@media (max-height: 500px) and (min-width: 560px) {
+  #companion { top: 52px; left: 228px; right: 104px; width: auto; max-width: 330px; padding: 7px 34px 8px 10px; }
+  #companion p { font-size: 0.76rem; line-height: 1.35; }
+  .c-act { min-height: 32px; margin-top: 6px; }
+  body:has(#toast.show) #companion { opacity: 0; visibility: hidden; }
+}
+@media (max-height: 350px) and (min-width: 560px) {
+  #hud:has(#companion.show) #live-widget { display: none; }
+  #companion { left: 150px; top: 46px; padding-block: 5px; }
+  #companion p { font-size: 0.72rem; line-height: 1.3; }
+  #companion b, .c-eye { display: none; }
+  #companion > div { display: flex; align-items: center; gap: 10px; }
+  .c-act { flex: none; margin: 0; padding: 0 10px; }
+}
+/* the face camera needs the same space on phones, and driving by face needs the eyes */
+.is-touch #hud:has(#facecam.open) #companion { display: none; }
+/* short windows on a computer: the camera panel is on the left, the map on the right */
+@media (min-width: 861px) and (max-height: 620px) {
+  #companion { bottom: auto; top: 78px; }
+}
+@media (prefers-reduced-motion: reduce) { #companion { transition: none; transform: none; } }

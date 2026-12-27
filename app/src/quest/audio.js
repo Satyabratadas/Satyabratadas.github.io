@@ -103,28 +103,52 @@ export class QuestSound {
 
   #ambience() {
     const ctx = this.ctx
-    // wind: band-passed noise whose level and colour drift slowly
-    const wind = this.#noiseSrc(true)
-    const bp = ctx.createBiquadFilter()
-    bp.type = 'bandpass'
-    bp.frequency.value = 420
-    bp.Q.value = 0.6
-    const wg = ctx.createGain()
-    wg.gain.value = 0.05
-    const lfo = ctx.createOscillator()
-    lfo.frequency.value = 0.07
-    const lfoAmt = ctx.createGain()
-    lfoAmt.gain.value = 0.035
-    lfo.connect(lfoAmt).connect(wg.gain)
-    const lfo2 = ctx.createOscillator()
-    lfo2.frequency.value = 0.05
-    const lfo2Amt = ctx.createGain()
-    lfo2Amt.gain.value = 180
-    lfo2.connect(lfo2Amt).connect(bp.frequency)
-    wind.connect(bp).connect(wg).connect(this.master)
-    wind.start()
-    lfo.start()
-    lfo2.start()
+    // what can be heard depends on where the visitor stands: surroundings() moves these faders
+    const layer = (filters, { pan = false } = {}) => {
+      const source = this.#noiseSrc(true)
+      const gain = ctx.createGain()
+      gain.gain.value = 0
+      let node = source
+      const made = filters.map(([type, frequency, q]) => {
+        const f = ctx.createBiquadFilter()
+        f.type = type
+        f.frequency.value = frequency
+        f.Q.value = q
+        node = node.connect(f)
+        return f
+      })
+      const panner = pan && ctx.createStereoPanner ? ctx.createStereoPanner() : null
+      node.connect(gain)
+      if (panner) gain.connect(panner).connect(this.master)
+      else gain.connect(this.master)
+      source.start(0, Math.random() * 1.8)
+      return { gain: gain.gain, filters: made, pan: panner?.pan }
+    }
+    this.layers = {
+      wind: layer([['bandpass', 420, 0.6]]),
+      leaves: layer([['highpass', 2600, 0.4], ['lowpass', 7200, 0.3]]),
+      falls: layer([['lowpass', 1500, 0.3], ['highpass', 160, 0.3]], { pan: true }),
+      water: layer([['bandpass', 620, 1.6]]),
+      fire: layer([['lowpass', 340, 0.4]], { pan: true }),
+    }
+    this.layers.wind.gain.value = 0.04
+    // insects in the grass: a thin, trembling tone that comes and goes
+    const insects = ctx.createGain()
+    insects.gain.value = 0
+    const tremble = ctx.createGain()
+    tremble.gain.value = 0.5
+    const shake = ctx.createOscillator()
+    shake.frequency.value = 31
+    shake.connect(tremble.gain)
+    for (const f of [4310, 4675]) {
+      const o = ctx.createOscillator()
+      o.frequency.value = f
+      o.connect(tremble)
+      o.start()
+    }
+    tremble.connect(insects).connect(this.master)
+    shake.start()
+    this.insects = insects.gain
 
     // drone: a soft open fifth with slow beating
     const pad = ctx.createGain()
@@ -157,6 +181,25 @@ export class QuestSound {
       setTimeout(chirp, 2500 + Math.random() * 7000)
     }
     setTimeout(chirp, 3000)
+  }
+
+  /** The mix for one place and moment. Every value runs 0 to 1, pans -1 to 1. */
+  surroundings({ wind, height, leaves, falls, fallsPan, water, fire, firePan, meadow }) {
+    if (!this.layers || this.muted) return
+    const now = this.ctx.currentTime
+    const to = (param, value, time = 0.5) => param?.setTargetAtTime(value, now, time)
+    const l = this.layers
+    to(l.wind.gain, 0.022 + wind * 0.055 + height * 0.02)
+    to(l.wind.filters[0].frequency, 300 + wind * 330 + height * 160)
+    to(l.leaves.gain, leaves * (0.004 + wind * 0.034), 0.35)
+    to(l.falls.gain, falls * 0.17)
+    to(l.falls.pan, fallsPan * 0.7, 0.2)
+    to(l.water.gain, water * (0.012 + 0.012 * Math.sin(now * 1.9)), 0.25)
+    to(l.fire.gain, fire * 0.055, 0.3)
+    to(l.fire.pan, firePan * 0.7, 0.2)
+    to(this.insects, meadow * 0.0022 * (0.5 + 0.5 * Math.sin(now * 0.31)) * (1 - wind * 0.7), 1.2)
+    // logs crackle one by one
+    if (Math.random() < fire * 0.55) this.#hiss({ t: Math.random() * 0.15, dur: 0.02 + Math.random() * 0.04, vol: 0.05 * fire * (0.4 + Math.random()), type: 'bandpass', f0: 1400 + Math.random() * 2600, q: 1.5 })
   }
 
   #bird() {
@@ -220,12 +263,23 @@ export class QuestSound {
     s.stop(t0 + dur + 0.05)
   }
 
-  play(name, k = 1) {
+  /** `where` says what a foot lands on and whether there is a roof to echo it. */
+  play(name, k = 1, where = {}) {
     if (!this.ctx || this.muted) return
     switch (name) {
       case 'step':
-        this.#hiss({ dur: 0.07, vol: 0.07 * k, type: 'lowpass', f0: 900 + Math.random() * 400, q: 0.7 })
-        this.#tone(70 + Math.random() * 20, { dur: 0.06, vol: 0.06 * k, bus: this.master })
+        if (where.surface === 'grass') this.#hiss({ dur: 0.13, vol: 0.05 * k, f0: 2300 + Math.random() * 900, f1: 1300, q: 0.6 })
+        else if (where.surface === 'sand') {
+          this.#hiss({ dur: 0.12, vol: 0.08 * k, f0: 950 + Math.random() * 300, f1: 420, q: 0.5 })
+          this.#tone(58 + Math.random() * 12, { dur: 0.05, vol: 0.04 * k, bus: this.master })
+        } else {
+          const bus = where.inside ? this.fx : this.master
+          this.#hiss({ dur: 0.07, vol: 0.07 * k, type: 'lowpass', f0: 900 + Math.random() * 400, q: 0.7, bus })
+          this.#tone(70 + Math.random() * 20, { dur: 0.06, vol: 0.06 * k, bus })
+        }
+        break
+      case 'wings':
+        for (let i = 0; i < 9; i++) this.#hiss({ t: i * (0.055 + Math.random() * 0.02), dur: 0.05, vol: 0.06 * k * (1 - i * 0.085), f0: 700 + Math.random() * 500, q: 0.9 })
         break
       case 'splash':
         this.#hiss({ dur: 0.22, vol: 0.09 * k, type: 'highpass', f0: 1500, q: 0.5 })
@@ -251,6 +305,60 @@ export class QuestSound {
         ])
           this.#tone(f, { dur: 3.2, vol: v, attack: 0.01, bus: this.fx })
         this.#hiss({ dur: 1.1, vol: 0.12, f0: 300, f1: 2500, q: 0.7 })
+        break
+      case 'carve':
+        // stone waking up: a low grind under a rising shimmer
+        this.#hiss({ dur: 1.7, vol: 0.09, type: 'lowpass', f0: 140, f1: 420, q: 1.1, bus: this.fx })
+        ;[392, 440, 523.3, 587.3, 659.3, 784].forEach((f, i) => this.#tone(f, { type: 'sine', t: 0.12 + i * 0.24, dur: 0.9, vol: 0.022 + i * 0.004, attack: 0.05, bus: this.fx }))
+        break
+      case 'surge':
+        this.#hiss({ dur: 1.9, vol: 0.13, f0: 260, f1: 2600, q: 0.8, bus: this.fx })
+        this.#tone(82, { dur: 2, vol: 0.12, attack: 0.5, slide: 164 })
+        break
+      case 'kindle':
+        for (const [f, v] of [[196, 0.13], [392, 0.07], [587.3, 0.045], [784, 0.03]]) this.#tone(f, { dur: 2.4, vol: v, attack: 0.01, bus: this.fx })
+        this.#hiss({ dur: 0.7, vol: 0.1, f0: 400, f1: 2200, q: 0.7 })
+        break
+      case 'turn':
+        this.#hiss({ dur: 0.26, vol: 0.09 * k, type: 'lowpass', f0: 320, f1: 190, q: 1.6 })
+        this.#tone(92, { dur: 0.14, vol: 0.07 * k, t: 0.17, slide: 60 })
+        break
+      case 'fits':
+        ;[523.3, 784].forEach((f, i) => this.#tone(f, { type: 'triangle', t: i * 0.09, dur: 0.6, vol: 0.06 }))
+        break
+      case 'wrong':
+        this.#tone(147, { type: 'triangle', dur: 0.28, vol: 0.07, slide: 118 })
+        break
+      case 'solved':
+        ;[392, 493.9, 587.3, 784, 987.8].forEach((f, i) => this.#tone(f, { type: 'triangle', t: i * 0.09, dur: 1.4, vol: 0.055, attack: 0.02, bus: this.fx }))
+        break
+      case 'awaken':
+        // the whole valley at once: the gong, with a slow choir of fifths rising out of it
+        this.play('flame')
+        ;[130.8, 196, 261.6, 392, 523.3].forEach((f, i) => this.#tone(f, { type: 'triangle', t: 0.3 + i * 0.35, dur: 5, vol: 0.05, attack: 1.4, bus: this.fx }))
+        break
+      case 'leap':
+        this.#hiss({ dur: 1.15, vol: 0.09, f0: 500, f1: 3200, q: 1.1, bus: this.fx })
+        this.#tone(330 + Math.random() * 60, { dur: 1.1, vol: 0.05, attack: 0.2, slide: 660 })
+        this.#tone(987.8, { type: 'triangle', t: 0.95, dur: 1.3, vol: 0.05 })
+        break
+      case 'circuits':
+        // the first sound here that is not made of stone or air
+        this.#hiss({ dur: 3.4, vol: 0.1, type: 'lowpass', f0: 200, f1: 1800, q: 2, bus: this.fx })
+        this.#tone(65.4, { type: 'sawtooth', dur: 3.6, vol: 0.05, attack: 0.8, slide: 130.8 })
+        for (let i = 0; i < 16; i++) this.#tone([1046.5, 1318.5, 1568, 2093][(i * 3) % 4], { type: 'square', t: 0.25 + i * 0.13, dur: 0.07, vol: 0.011 })
+        break
+      case 'rumble':
+        this.#hiss({ dur: 3.2, vol: 0.24, type: 'lowpass', f0: 90, f1: 150, q: 0.8 })
+        for (let i = 0; i < 7; i++) this.#tone(70 - i * 2, { t: 0.7 + i * 0.36, dur: 0.22, vol: 0.13, slide: 42, bus: this.master })
+        break
+      case 'portal':
+        this.#hiss({ dur: 1.8, vol: 0.16, f0: 180, f1: 4200, q: 0.6, bus: this.fx })
+        ;[196, 293.7, 440, 659.3, 987.8].forEach((f, i) => this.#tone(f, { type: i > 2 ? 'sine' : 'triangle', t: i * 0.05, dur: 4.2, vol: 0.075 - i * 0.008, attack: 0.03, bus: this.fx }))
+        break
+      case 'pass':
+        this.#hiss({ dur: 1.3, vol: 0.18, f0: 300, f1: 5200, q: 0.7, bus: this.fx })
+        this.#tone(110, { dur: 1.4, vol: 0.14, attack: 0.3, slide: 880 })
         break
       case 'open':
         this.#hiss({ dur: 0.35, vol: 0.08, f0: 2500, f1: 900, q: 1.2 })

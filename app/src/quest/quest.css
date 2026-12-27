@@ -263,6 +263,9 @@ body.quest .tb:not(.icon-only):not(.tb-primary) span { padding: 0 4px; }
 #dlg-text { margin: 0; min-height: 2.9em; font: 500 1.22rem / 1.45 var(--serif); color: #fbeed4; }
 #dlg-text b { color: var(--gold-hi); font-weight: 600; }
 .dlg-next { position: absolute; right: 14px; bottom: 8px; font-size: 0.68rem; color: var(--muted); }
+.dlg-next .touch, .is-touch .dlg-next .desk { display: none; }
+.is-touch .dlg-next .touch { display: inline; }
+.is-touch #dlg-text { padding-bottom: 14px; }
 .dlg-next kbd { font-size: 0.62rem; padding: 0 4px; }
 
 /* prompt */
@@ -332,6 +335,25 @@ body.quest.is-touch #prompt { bottom: 40px; }
   body.quest .tb-primary span { display: inline; }
 }
 
+/* phones: the log starts folded, and takes the joystick's place while it is open */
+@media (max-width: 860px), (max-height: 500px) {
+  body.quest.is-touch #quest-log:not(.collapsed) { max-height: calc(100% - 120px); overflow-y: auto; }
+  body.quest.is-touch #quest-log:not(.collapsed) ~ #joy { opacity: 0; visibility: hidden; }
+  body.quest.is-touch #flame-count::after { content: ' ▴'; }
+  body.quest.is-touch #quest-log.collapsed #flame-count::after { content: ' ▾'; }
+}
+@media (max-height: 500px) {
+  body.quest.is-touch #joy { bottom: 10px; }
+  body.quest.is-touch .touch-btns { bottom: 72px; }
+}
+
+/* small screens have no room for the dialogue and the controls it covers: tap the dialogue to go on */
+body.quest.is-touch :is(#joy, .touch-btns), #quest-log { transition: opacity 0.25s, visibility 0.25s; }
+@media (max-width: 860px) {
+  body.quest.talking.is-touch :is(#joy, .touch-btns),
+  body.quest.talking #quest-log { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
 /* mouse-capture hint */
 #lock-hint {
   position: absolute;
@@ -353,3 +375,52 @@ body.quest.is-touch #prompt { bottom: 40px; }
 #lock-hint kbd { font-size: 0.7rem; }
 body.mouse-locked #lock-hint { opacity: 0.55; }
 @media (max-width: 860px) { #lock-hint { display: none; } }
+
+/* graphics menu + fallback, in the valley's colours */
+body.quest #gfx-menu { background: rgba(34, 22, 12, 0.95); border-color: rgba(232, 189, 106, 0.4); border-radius: 8px; }
+body.quest #gfx-menu [aria-checked='true'] { border-color: rgba(232, 189, 106, 0.6); background: rgba(232, 189, 106, 0.12); }
+body.quest #gfx-menu [role='radio']:hover { background: rgba(232, 189, 106, 0.08); }
+body.quest #hud :is(button, a):focus-visible { outline-color: var(--gold-hi); }
+body.quest #fallback p { color: #eadcc2; }
+
+/* ---------------------------------------------------------------- flame rites */
+body.quest.cine #hud { opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+
+#seal {
+  --zc: #ffcf7a;
+  position: fixed;
+  left: 50%;
+  top: 80px;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 22px 8px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--zc) 45%, rgba(232, 189, 106, 0.4));
+  background: rgba(30, 19, 10, 0.86);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--zc) 22%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -10px);
+  transition: opacity 0.4s, visibility 0.4s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+#seal.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+#seal svg { width: 62px; height: 62px; flex: none; }
+#seal .s-inner { fill: rgba(232, 189, 106, 0.08); stroke: rgba(232, 189, 106, 0.35); stroke-width: 1; }
+#seal path { fill: none; stroke: rgba(232, 189, 106, 0.18); stroke-width: 9; stroke-linecap: butt; }
+#seal path.lit { stroke: var(--zc); stroke-dasharray: 1; animation: sealArc 1.1s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; filter: drop-shadow(0 0 4px var(--zc)); }
+@keyframes sealArc { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#seal text { font: 900 30px var(--display); fill: #fff3d6; text-anchor: middle; dominant-baseline: central; }
+#seal p { margin: 0; display: grid; gap: 2px; }
+#seal b { font: 700 1rem var(--display); color: #fff3d6; }
+#seal span { font: 500 1.02rem var(--serif); color: #ecd9b4; }
+@media (max-width: 860px) {
+  #seal { top: 118px; width: max-content; }
+  #seal svg { width: 50px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #seal, #seal path.lit { transition: opacity 0.2s, visibility 0.2s; animation: none; transform: translate(-50%, 0); }
+}

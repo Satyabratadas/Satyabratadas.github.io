@@ -113,6 +113,7 @@ export const EXPERIENCE = [
 export const PROJECTS = [
   {
     name: 'Albie',
+    holo: 'albie',
     tag: 'Mixed Reality · Voice AI',
     image: '/Project_images/albie.webp',
     award: '1st Place Overall & Best Open Source (MLH) · Gator Hack V',
@@ -124,6 +125,7 @@ export const PROJECTS = [
   },
   {
     name: 'PharmaGuard',
+    holo: 'pharmaguard',
     tag: 'AI Agents · Atlassian',
     image: '/Project_images/pharmaguard.webp',
     desc: 'Built for Atlassian Codegeist 2026: a Forge app that turns live openFDA shortage data into hospital-to-hospital transfer plans, shown on a 3D map of <b>70</b> demo hospitals inside Jira. A Rovo agent runs a four-agent pipeline where a deterministic LP solver does the arithmetic, not the LLM, and policy checks cite Confluence and fail closed. Nothing is written until a pharmacist approves; then it creates the incident, transfer tasks and brief. <b>800+</b> automated tests.',
@@ -134,6 +136,7 @@ export const PROJECTS = [
   },
   {
     name: 'SummarIQ',
+    holo: 'summariq',
     tag: 'Research Papers · Equations',
     image: '/Project_images/SummarIQ.webp',
     desc: 'Paste arXiv links to two optimizer papers, such as Adam and AdamW, and see how the update rule changed, with evidence for each match. It uses fixed rules, not an LLM, and says "not sure" instead of guessing. It finds all <b>121</b> differences across the 7 papers it was developed on. It also has a summarizer that links each sentence to its source. Prototype, not online yet.',
@@ -142,6 +145,7 @@ export const PROJECTS = [
   },
   {
     name: 'ShipSight AI',
+    holo: 'shipsight',
     tag: 'ML · Satellite CV',
     image: '/Project_images/Ship_detection.webp',
     desc: 'Ship detection on satellite imagery comparing Logistic Regression, Random Forest and Linear SVM with and without dimensionality reduction (PCA, Isomap, LLE). Best model (Random Forest + Isomap) drives scene-level ship localization.',
@@ -185,6 +189,7 @@ export const PROJECTS = [
 export const HACKATHONS = [
   {
     name: 'Gator Hack V — Albie',
+    holo: 'albie',
     result: '1st Place Overall & Best Open Source (MLH)',
     tier: 'gold',
     where: 'University of Florida & MLH · Gainesville, FL',
@@ -232,6 +237,7 @@ export const HACKATHONS = [
   },
   {
     name: 'ShellHacks 2026 — Bend With Us',
+    holo: 'bend',
     result: '36h ML/HealthTech · Participant',
     tier: 'silver',
     where: 'Florida International University · Miami, FL',
@@ -243,6 +249,7 @@ export const HACKATHONS = [
   },
   {
     name: 'Hacklytics 2026 — JuggleIQ',
+    holo: 'juggleiq',
     result: '48h ML/CV · Participant',
     tier: 'silver',
     where: 'Data Science @ Georgia Tech · Atlanta, GA',
