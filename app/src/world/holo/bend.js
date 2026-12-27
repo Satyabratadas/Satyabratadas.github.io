@@ -98,7 +98,7 @@ export default function bend(kit) {
 
   return {
     accent: '#34d399',
-    links: [['Demo video', 'https://youtu.be/U5zFyfAhQO4'], ['Live app', 'https://bendwith.us']],
+    links: [['Demo video', 'https://youtu.be/U5zFyfAhQO4']],
     fit: { r: 2.2, depth: 1.6, h: 6.4, yaw: 0.35, pitch: 0.1 },
     base: 2.7,
     steps: [
