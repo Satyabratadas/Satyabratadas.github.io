@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 function shouldPlay() {
   if (window.location.hash || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
@@ -17,12 +17,17 @@ function shouldPlay() {
 export default function IntroSplash() {
   const [visible, setVisible] = useState(shouldPlay);
   const [isLifting, setIsLifting] = useState(false);
+  const curtainRef = useRef(null);
 
   useEffect(() => {
     if (!visible) return;
     const root = document.documentElement;
     let done = 0;
     root.classList.add('intro-playing');
+
+    // A finger that lands on the curtain must not click what the curtain uncovers. Its touchend
+    // still arrives here after the curtain has moved or gone, so the listener is never removed
+    curtainRef.current.addEventListener('touchend', (e) => e.preventDefault());
 
     const leave = () => {
       if (done) return;
@@ -51,6 +56,7 @@ export default function IntroSplash() {
 
   return (
     <div
+      ref={curtainRef}
       aria-hidden="true"
       className="intro-splash"
       style={{
