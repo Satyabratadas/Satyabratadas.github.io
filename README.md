@@ -62,6 +62,7 @@ On phones and tablets, both modes have a joystick and buttons.
 |---|---|---|
 | **Albie** | Mixed-reality workspace for Meta Quest with a voice AI agent. 1st Place Overall and Best Open Source at Gator Hack V, team of 5 | [Devpost](https://devpost.com/software/albie) · [Code](https://github.com/builtbyd3v/Albie) |
 | **PharmaGuard** | Atlassian Forge app that turns drug shortage data into transfer plans between hospitals, team of 4 | [Devpost](https://devpost.com/software/pharmaguard-a9hxbf) · [Code](https://github.com/AIForge10/PharmaGuard) |
+| **PatchWarden** | Open-source agent that turns a production alert into a pull request, and only if tests in a fresh sandbox prove the fix | [Code](https://github.com/AIForge10/patchwarden) · [Live demo](https://p01--patchwarden-api--smbsdvp245v8.code.run/ui/) · [Video](https://youtu.be/-sQQZBR6b8Q) |
 | **SummarIQ** | Summarizes research papers with a source for each sentence, and shows how the equations of two optimizer papers differ | [Code](https://github.com/Satyabratadas/SummarIQ) |
 | **ShipSight AI** | Ship detection on satellite images with classical machine learning | [Code](https://github.com/Satyabratadas/Ship_Detection_Using_Satellite_Images) |
 | **Intelligent Bistro** | Restaurant app with ordering by natural-language chat | [Code](https://github.com/Satyabratadas/intelligent-bistro) |
@@ -121,6 +122,7 @@ app/
 ├── public/                 images, resume, 3D hero, narration
 ├── src/
 │   ├── App.jsx             classic site, with components/ and data/
+│   ├── classic/            its projects, demos, skills and contact form
 │   ├── world/              Game Mode
 │   │   ├── data.js         content for both 3D modes
 │   │   ├── vision/         Vision Mode
@@ -148,8 +150,8 @@ docs/screenshots/           before and after pictures
 
 This project is open source, and you are welcome to build your own portfolio from it.
 
-1. **Fork it.** Use the [Fork button](https://github.com/Satyabratadas/Satyabratadas.github.io/fork) instead of copying and pasting, so GitHub shows where the code came from.
-2. **Keep the licence.** Leave [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) in your copy. The MIT License requires its copyright notice in every copy or substantial part of the code, including a single feature you reuse.
+1. **Fork it, don't copy and paste.** Use the [Fork button](https://github.com/Satyabratadas/Satyabratadas.github.io/fork). GitHub then shows "forked from Satyabratadas/Satyabratadas.github.io" at the top of your repository.
+2. **Keep the licence.** Leave [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) in your copy. The MIT License requires its copyright notice in every copy or substantial part of the code, including a single feature you reuse. Keep the notice at the top of the three HTML pages too.
 3. **Give credit.** Please add this line to your README or your site's footer:
 
    ```markdown
@@ -160,13 +162,15 @@ This project is open source, and you are welcome to build your own portfolio fro
 
 | What to replace | Where |
 |---|---|
-| Content of the classic site | `app/src/App.jsx`, `app/src/data/`, `app/src/components/` |
+| Content of the classic site | `app/src/App.jsx`, `app/src/classic/`, `app/src/data/`, `app/src/components/` |
 | Content of both 3D modes | `app/src/world/data.js`, `app/src/world/holo/` |
-| LeetCode and GitHub usernames | `app/src/App.jsx`, `app/src/world/live.js` |
+| LeetCode and GitHub usernames | `app/src/classic/LeetCode.jsx`, `app/src/world/live.js` |
 | Page titles and link previews | `app/index.html`, `app/world/index.html`, `app/quest/index.html` |
 | Photo, resume, project images and preview card | `app/public/` |
 
-Copying the code without its copyright notice breaks the licence.
+### If it is copied without credit
+
+Copying the code without its copyright notice breaks the licence and is copyright infringement. If I find such a copy, I will ask for the notice to be added. If it isn't, I may report the copy under [GitHub's DMCA policy](https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy).
 
 ## License
 
